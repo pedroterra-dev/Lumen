@@ -1,5 +1,8 @@
 node_modules/
 *.db
 backups/
+dados-pg/
 .env
+.env.*
+.vercel/
 __pycache__/

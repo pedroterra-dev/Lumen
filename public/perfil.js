@@ -23,7 +23,7 @@ const arquivo = document.querySelector('input[type=file]');
 arquivo.onchange = async () => {
   const f = arquivo.files[0];
   if (!f || !confirm('Restaurar vai SUBSTITUIR seus lançamentos e metas pelos do arquivo. Continuar?')) return (arquivo.value = '');
-  if (f.size > 5e6) return alert('Arquivo grande demais (máx. 5 MB).');
+  if (f.size > 4e6) return alert('Arquivo grande demais (máx. 4 MB).');
   const r = await fetch('/api/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: await f.text() });
   alert(r.ok ? 'Backup restaurado.' : (await r.json()).error);
   location.reload();
