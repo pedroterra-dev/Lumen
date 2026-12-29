@@ -28,6 +28,12 @@ app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin',
     'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'" });
   if (PROD) res.set('Strict-Transport-Security', 'max-age=31536000');
+  if (req.path.startsWith('/api/')) {
+    res.set('Cache-Control', 'no-store'); // dados financeiros não ficam guardados no navegador
+    // alterações só são aceitas quando partem do próprio site
+    const origem = req.get('Sec-Fetch-Site');
+    if (req.method !== 'GET' && origem && origem !== 'same-origin') return res.status(403).json({ error: 'Pedido recusado.' });
+  }
   next();
 });
 const small = express.json({ limit: '10kb' }), big = express.json({ limit: '5mb' });
@@ -41,6 +47,14 @@ function checkPass(p, hash) {
   const [salt, h] = hash.split(':');
   return crypto.timingSafeEqual(Buffer.from(scrypt(p, salt)), Buffer.from(h));
 }
+// devolve o motivo da recusa, ou nada se a senha serve
+const COMUNS = /^(senha|password|qwerty\w*|asdf\w*|abc|abcd\w*|admin|brasil|lumen|mudar|teste|iloveyou|teamo|flamengo|corinthians|palmeiras|saopaulo|123mudar|q1w2e3r4\w*|1q2w3e4r\w*)[\d!@#.]*$/i;
+function senhaFraca(p, email) {
+  if (p.length < 8) return 'A senha precisa de 8 caracteres ou mais.';
+  if (Buffer.byteLength(p) > 72) return 'A senha pode ter no máximo 72 caracteres.'; // o bcrypt ignora o que passa disso
+  if ([email, email.split('@')[0]].includes(p.toLowerCase())) return 'A senha não pode ser o seu e-mail.';
+  if (/^(.)\1+$/.test(p) || (/^\d+$/.test(p) && p.length < 12) || COMUNS.test(p)) return 'Essa senha é muito fácil de adivinhar. Misture palavras e números.';
+}
 const cookie = req => /(?:^|; )sid=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1] || '';
 
 function startSession(res, id) {
@@ -49,7 +63,8 @@ function startSession(res, id) {
   res.cookie('sid', t, { httpOnly: true, sameSite: 'strict', maxAge: age, secure: process.env.NODE_ENV === 'production' });
   res.json({ ok: true });
 }
-const tries = new Map();
+const tries = new Map(), falhas = new Map(); // tentativas por IP e senhas erradas por conta
+setInterval(() => { for (const m of [tries, falhas]) for (const [k, t] of m) if (Date.now() > t.until) m.delete(k); }, 9e5).unref();
 function limit(req, res, next) {
   const now = Date.now(); let t = tries.get(req.ip);
   if (!t || now > t.until) tries.set(req.ip, t = { n: 0, until: now + 9e5 });
@@ -60,16 +75,24 @@ function limit(req, res, next) {
 }
 app.post('/api/register', limit, (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase(), pass = String(req.body?.password || '');
-  if (!/^\S+@\S+\.\S+$/.test(email) || pass.length < 8) return res.status(400).json({ error: 'E-mail válido e senha com 8+ caracteres.' });
+  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 200) return res.status(400).json({ error: 'Informe um e-mail válido.' });
+  const motivo = senhaFraca(pass, email);
+  if (motivo) return res.status(400).json({ error: motivo });
   if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email)) return res.status(409).json({ error: 'E-mail já cadastrado.' });
   const r = db.prepare('INSERT INTO users(email,hash) VALUES(?,?)').run(email, hashPass(pass));
   db.prepare('UPDATE users SET name=? WHERE id=?').run(String(req.body?.name || '').trim().slice(0, 60), r.lastInsertRowid);
   startSession(res, r.lastInsertRowid);
 });
 app.post('/api/login', limit, (req, res) => {
-  const u = db.prepare('SELECT * FROM users WHERE email=?').get(String(req.body?.email || '').trim().toLowerCase());
-  const pass = String(req.body?.password || '');
+  const email = String(req.body?.email || '').trim().toLowerCase(), pass = String(req.body?.password || '');
+  // mesma conta atacada a partir de vários IPs (vale também para e-mail inexistente, para não revelar quem tem conta)
+  const chave = sha(email); let f = falhas.get(chave);
+  if (!f || Date.now() > f.until) f = { n: 0, until: Date.now() + 9e5 };
+  if (f.n >= 20) return res.status(429).json({ error: 'Muitas tentativas. Aguarde 15 minutos.' });
+  const u = db.prepare('SELECT * FROM users WHERE email=?').get(email);
   const ok = checkPass(pass, u ? u.hash : DUMMY);
+  if (!u || !ok) { f.n++; falhas.set(chave, f); }
+  else falhas.delete(chave);
   if (!u || !ok) return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
   if (!u.hash.startsWith('$2')) db.prepare('UPDATE users SET hash=? WHERE id=?').run(hashPass(pass), u.id);
   startSession(res, u.id);
@@ -88,7 +111,7 @@ function parse(b = {}) {
   const e = { type: b.type, title: String(b.title || '').trim(), category: String(b.category || '').trim(), cents: Math.round(Number(b.amount) * 100), date: String(b.date || '') };
   const d = new Date(e.date + 'T00:00:00Z');
   const ok = ['income', 'expense', 'payable'].includes(e.type) && e.title && e.title.length <= 120 && e.category && e.category.length <= 60
-    && Number.isSafeInteger(e.cents) && e.cents > 0 && /^\d{4}-\d\d-\d\d$/.test(e.date) && !isNaN(d) && d.toISOString().startsWith(e.date);
+    && Number.isSafeInteger(e.cents) && e.cents > 0 && /^\d{4}-\d\d-\d\d$/.test(e.date) && !isNaN(d) && e.date >= '2000' && e.date < '2101' && d.toISOString().startsWith(e.date);
   return ok ? e : null;
 }
 function addMonths(date, n) {
@@ -129,9 +152,12 @@ function extend(uid) {
   const ins = db.prepare('INSERT INTO entries(user_id,type,title,category,cents,date,series,card) VALUES(?,?,?,?,?,?,?,?)');
   for (const s of db.prepare('SELECT * FROM series WHERE user_id=?').all(uid)) {
     let n = s.made;
+    if (addMonths(s.start, n) > limite) continue;
+    db.exec('BEGIN');
     for (let d; (d = addMonths(s.start, n)) <= limite; n++)
       ins.run(uid, n && s.type === 'expense' ? 'payable' : s.type, s.title, s.category, s.cents, d, s.id, s.card);
     db.prepare('UPDATE series SET made=? WHERE id=?').run(n, s.id);
+    db.exec('COMMIT');
   }
 }
 app.get('/api/entries', auth, (req, res) => extend(req.uid) ||
@@ -139,7 +165,7 @@ app.get('/api/entries', auth, (req, res) => extend(req.uid) ||
 app.post('/api/entries', auth, (req, res) => {
   const e = parse(req.body);
   if (!e) return res.status(400).json({ error: 'Dados inválidos.' });
-  const rec = req.body.recurrence || '';
+  const rec = String(req.body.recurrence || '');
   const card = req.body.card ? 1 : null;
   if (card && e.type === 'income') return res.status(400).json({ error: 'Entrada não pode ser lançada no cartão de crédito.' });
   if (card) { // a compra entra na data de vencimento da fatura
@@ -234,10 +260,11 @@ app.delete('/api/me', limit, auth, (req, res) => {
   res.clearCookie('sid').json({ ok: true });
 });
 app.put('/api/password', limit, auth, (req, res) => {
-  const { hash } = db.prepare('SELECT hash FROM users WHERE id=?').get(req.uid);
+  const { hash, email } = db.prepare('SELECT hash,email FROM users WHERE id=?').get(req.uid);
   const nova = String(req.body.nova || '');
   if (!checkPass(String(req.body.atual || ''), hash)) return res.status(400).json({ error: 'Senha atual incorreta.' });
-  if (nova.length < 8) return res.status(400).json({ error: 'A nova senha precisa de 8 caracteres ou mais.' });
+  const motivo = senhaFraca(nova, email);
+  if (motivo) return res.status(400).json({ error: motivo });
   db.prepare('UPDATE users SET hash=? WHERE id=?').run(hashPass(nova), req.uid);
   db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').run(req.uid, sha(cookie(req)));
   res.json({ ok: true });
@@ -402,5 +429,5 @@ function backupDiario() {
 }
 if (require.main === module) { backupDiario(); setInterval(backupDiario, 36e5).unref(); }
 if (PROD && !process.env.TRUST_PROXY) console.warn('Aviso: se houver um proxy na frente (Render, Railway, Nginx), defina TRUST_PROXY=1.');
-if (require.main === module) app.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));
+if (require.main === module) app.listen(process.env.PORT || 3000, process.env.HOST || (PROD ? '0.0.0.0' : '127.0.0.1'), () => console.log('http://localhost:' + (process.env.PORT || 3000)));
 module.exports = app;

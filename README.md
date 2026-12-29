@@ -20,6 +20,7 @@ Há uma cópia diária em `backups/` (mantém 14). Guarde também uma cópia for
 | `APP_TZ` | fuso horário (padrão `America/Sao_Paulo`) |
 | `PORT` | porta (padrão 3000) |
 | `DB_FILE` | caminho do banco |
+| `HOST` | endereço de escuta (fora de produção, só este computador: `127.0.0.1`) |
 
 ## Ainda não existe
 Recuperação de senha por e-mail.
