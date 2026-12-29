@@ -29,7 +29,6 @@ app.use((req, res, next) => {
     'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'" });
   if (PROD) res.set('Strict-Transport-Security', 'max-age=31536000');
   if (req.path.startsWith('/api/')) {
-    res.set('Cache-Control', 'no-store'); // dados financeiros não ficam guardados no navegador
     // alterações só são aceitas quando partem do próprio site
     const origem = req.get('Sec-Fetch-Site');
     if (req.method !== 'GET' && origem && origem !== 'same-origin') return res.status(403).json({ error: 'Pedido recusado.' });
@@ -104,6 +103,8 @@ app.post('/api/logout', (req, res) => {
 const auth = (req, res, next) => {
   const s = db.prepare('SELECT user_id FROM sessions WHERE token=? AND expires>?').get(sha(cookie(req)), Date.now());
   if (!s) return res.status(401).json({ error: 'Não autenticado.' });
+  // só com login: em resposta 401 a visitantes, o no-store travava a página inicial no Edge
+  res.set('Cache-Control', 'no-store'); // dados financeiros não ficam guardados no navegador
   req.uid = s.user_id; next();
 };
 
