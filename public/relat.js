@@ -9,7 +9,7 @@ const chave = atras => new Date(agora.getFullYear(), agora.getMonth() - atras, 1
 const curto = m => new Date(m + '-15').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const folha = texto => all('main *').find(n => !n.children.length && n.textContent.trim().startsWith(texto));
-const cores = ['#ff5a66', '#f5b942', '#60a5fa', '#a78bfa', '#34d399', '#f472b6', '#9ca3af'];
+const cores = CORES_PIZZA;
 
 const pizza = document.querySelector('svg[aria-label^="Gráfico de pizza"]');
 const legenda = document.querySelector('main .sm\\:col-span-7'), itemLegenda = legenda.firstElementChild.cloneNode(true);
@@ -67,7 +67,7 @@ const desenhar = periodo => {
   texto('donut-total', brl(total));
 
   // rosca e legenda por categoria
-  desenharPizza(pizza, cats, cores);
+  desenharPizza(pizza, cats);
   legenda.replaceChildren(...cats.map(([nome, v], i) => {
     const item = itemLegenda.cloneNode(true), [cab, barra] = item.children;
     const ponto = cab.firstElementChild.firstElementChild; ponto.style.background = cores[i % cores.length];

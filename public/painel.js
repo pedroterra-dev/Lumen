@@ -146,10 +146,10 @@ s.textContent = 'Saídas: ' + brl(saidas); l.textContent = 'Livre: ' + brl(sobra
 
 // pizza de gastos do mês por categoria
 const pizza = document.getElementById('panel-pie-svg'), legenda = document.getElementById('panel-pie-legend');
-const cores = ['#ff5a66', '#f5b942', '#60a5fa', '#a78bfa', '#34d399', '#f472b6', '#9ca3af'];
+const cores = CORES_PIZZA;
 const despesas = doMes.filter(e => e.type !== 'income');
 const categorias = [...new Set(despesas.map(e => e.category))].map(c => [c, soma(despesas.filter(e => e.category === c), 'expense', 'payable')]).sort((a, b) => b[1] - a[1]);
-desenharPizza(pizza, categorias, cores);
+desenharPizza(pizza, categorias);
 pizza.style.display = categorias.length ? '' : 'none';
 legenda.replaceChildren(...categorias.map(([nome, v], i) => {
   const linha = document.createElement('div');
