@@ -62,7 +62,9 @@ const previsao = document.querySelector('section[aria-label="Previsão dos próx
 [...previsao.children].forEach((box, i) => {
   const d = new Date(new Date().getFullYear(), new Date().getMonth() + i + 1, 1), m = d.toLocaleDateString('sv').slice(0, 7), l = list.filter(e => e.date.startsWith(m));
   box.firstElementChild.textContent = d.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '').replace(' de ', ' ');
-  box.lastElementChild.textContent = signed(soma(l, 'income') - soma(l, 'expense', 'payable'));
+  const previsto = soma(l, 'income') - soma(l, 'expense', 'payable'), campo = box.lastElementChild;
+  campo.textContent = signed(previsto);
+  campo.classList.toggle('text-income', previsto >= 0); campo.classList.toggle('text-expense', previsto < 0);
 });
 // atalho só aparece em mês vazio
 if (doMes.length) document.querySelector('section[aria-label="Atalho para mês sem lançamentos"]').style.display = 'none';
@@ -72,11 +74,18 @@ $('quick-income-amount').value = '';
 $('quick-income-kind').onchange = () => $('quick-income-desc').value = $('quick-income-kind').value;
 $('quick-income-form').onsubmit = async ev => {
   ev.preventDefault();
+  const enviar = $('quick-income-form').querySelector('[type=submit]');
+  if (enviar.disabled) return;
+  enviar.disabled = true; // evita gravar duas vezes no clique duplo
+  try {
   const v = $('quick-income-amount').value.replace(/[^\d.,]/g, '');
   const amount = Number(v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(v) ? v.replace(/\./g, '') : v);
   const tipo = $('quick-income-kind').value;
   const r = await fetch('/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'income', amount, title: $('quick-income-desc').value, category: tipo === 'Salário mensal' ? 'Remuneração' : 'Renda extra', date: hoje }) });
-  if (r.ok) location = '/?entrada=1'; else alert('Não salvou. Confira o valor e a descrição.');
+  if (r.ok) return void (location = '/?entrada=1');
+  alert('Não salvou. Confira o valor e a descrição.');
+  } catch { alert('Não foi possível conectar ao servidor.'); }
+  enviar.disabled = false;
 };
 if (location.search.includes('entrada=1')) $('quick-income-feedback').hidden = false;
 

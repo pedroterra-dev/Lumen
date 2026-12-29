@@ -15,6 +15,16 @@ const el = (tag, cls = '', text = '') => Object.assign(document.createElement(ta
 const send = async (url, method, body) => {
   const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
   if (r.ok) location.reload(); else alert((await r.json()).error || 'Não salvou.');
+  return r.ok;
+};
+// trava o botão enquanto grava, para o clique duplo não repetir
+const aoEnviar = (form, fn) => form.onsubmit = async ev => {
+  ev.preventDefault();
+  const b = form.querySelector('[type=submit]');
+  if (b.disabled) return;
+  b.disabled = true;
+  try { if (await fn()) return; } catch { alert('Não foi possível conectar ao servidor.'); }
+  b.disabled = false;
 };
 const tem = g => g.moves.reduce((a, m) => a + m.cents, 0) / 100;
 const caixa = 'bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md';
@@ -44,8 +54,7 @@ const escolher = m => { modo = m; modos.forEach(b => b.className = b.dataset.mod
 modos.forEach(b => b.onclick = () => escolher(b.dataset.mode));
 escolher(modo);
 $('reserve-input').value = '';
-$('reserve-form').onsubmit = async ev => {
-  ev.preventDefault();
+aoEnviar($('reserve-form'), async () => {
   const v = num($('reserve-input').value);
   let amount = modo === 'guardar' ? v : modo === 'retirar' ? -v : v - guardado;
   if (!amount) return;
@@ -55,15 +64,12 @@ $('reserve-form').onsubmit = async ev => {
     const r = await fetch('/api/goals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'reserva', name: 'Reserva de Emergência', target: media * 6 || v || 1 }) });
     id = (await r.json()).id;
   }
-  send(`/api/goals/${id}/moves`, 'POST', { amount, ajuste: modo === 'editar' });
-};
+  return send(`/api/goals/${id}/moves`, 'POST', { amount, ajuste: modo === 'editar' });
+});
 
 const previa = () => $('form-remaining-preview').textContent = brl(Math.max(0, num($('goal-target').value) - num($('goal-deposited').value)));
 $('goal-target').oninput = $('goal-deposited').oninput = previa;
-$('new-goal-form').onsubmit = ev => {
-  ev.preventDefault();
-  send('/api/goals', 'POST', { name: $('goal-name').value, target: num($('goal-target').value), initial: num($('goal-deposited').value) });
-};
+aoEnviar($('new-goal-form'), () => send('/api/goals', 'POST', { name: $('goal-name').value, target: num($('goal-target').value), initial: num($('goal-deposited').value) }));
 previa();
 
 $('goals-list').replaceChildren(...metas.map(g => {

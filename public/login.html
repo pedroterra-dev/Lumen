@@ -279,9 +279,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="flex flex-col gap-1.5">
               <div class="flex items-center justify-between gap-2">
                 <label for="login-password" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Senha</label>
-                <button type="button" id="btn-forgot" class="font-label text-label-sm text-primary hover:underline">
-                  <span data-design-text-token="label-sm">Esqueci minha senha</span>
-                </button>
               </div>
               <div class="relative">
                 <span class="material-symbols-outlined text-title-lg text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true">lock</span>
@@ -334,23 +331,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </form>
 
           <!-- Forgot Password Form -->
-          <form id="form-forgot" hidden class="flex flex-col gap-gutter-md">
-            <div class="flex flex-col gap-1.5">
-              <label for="forgot-email" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">E-mail cadastrado</label>
-              <div class="relative">
-                <span class="material-symbols-outlined text-title-lg text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true">mail</span>
-                <input id="forgot-email" type="email" required placeholder="seu@email.com" class="w-full pl-11 pr-3.5 py-2.5 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
-              </div>
-            </div>
-
-            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-gutter-lg py-3 rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-primary-container hover:text-on-primary-container">
-              <span data-design-text-token="label-lg">Enviar link de recuperação</span>
-            </button>
-
-            <button type="button" id="btn-back-login" class="w-full py-2 font-label text-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
-              <span data-design-text-token="label-sm">Voltar para entrar</span>
-            </button>
-          </form>
 
           <!-- Error Feedback -->
           <div id="auth-error" hidden role="alert" class="p-3 rounded-md bg-error-container/35 border border-error/50 text-on-error-container flex items-start gap-2.5">
@@ -379,10 +359,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script>
     (function () {
       const tabs = document.querySelectorAll('.auth-tab');
-      const tabsBox = document.getElementById('auth-tabs');
       const formLogin = document.getElementById('form-login');
       const formRegister = document.getElementById('form-register');
-      const formForgot = document.getElementById('form-forgot');
       const titleEl = document.getElementById('auth-title');
       const subEl = document.getElementById('auth-subtitle');
       const errorEl = document.getElementById('auth-error');
@@ -390,7 +368,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const feedbackEl = document.getElementById('auth-feedback');
       const feedbackText = document.getElementById('auth-feedback-text');
 
-      [formLogin, formRegister, formForgot].forEach((f) => f.setAttribute('novalidate', ''));
+      [formLogin, formRegister].forEach((f) => f.setAttribute('novalidate', ''));
 
       function clearFeedback() {
         errorEl.hidden = true;
@@ -441,8 +419,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         clearFeedback();
         formLogin.hidden = mode !== 'login';
         formRegister.hidden = mode !== 'register';
-        formForgot.hidden = mode !== 'forgot';
-        tabsBox.hidden = mode === 'forgot';
 
         tabs.forEach((t) => {
           const active = t.getAttribute('data-mode') === mode;
@@ -455,18 +431,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (mode === 'login') {
           titleEl.textContent = 'Acesse sua conta';
           subEl.textContent = 'Controle suas entradas em verde e contas a pagar em vermelho em um só lugar.';
-        } else if (mode === 'register') {
+        } else {
           titleEl.textContent = 'Crie sua conta gratuita';
           subEl.textContent = 'Comece a organizar receitas, gastos e vencimentos em menos de um minuto.';
-        } else {
-          titleEl.textContent = 'Recuperar senha';
-          subEl.textContent = 'Informe seu e-mail para receber o link de redefinição de senha.';
         }
       }
 
       tabs.forEach((t) => t.addEventListener('click', () => setMode(t.getAttribute('data-mode'))));
-      document.getElementById('btn-forgot').addEventListener('click', () => setMode('forgot'));
-      document.getElementById('btn-back-login').addEventListener('click', () => setMode('login'));
 
       document.querySelectorAll('.pw-toggle').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -495,11 +466,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
       formLogin.addEventListener('submit', (e) => enviar(e, formLogin, 'login', 'login', 'Entrando...'));
       formRegister.addEventListener('submit', (e) => enviar(e, formRegister, 'register', 'reg', 'Criando conta...'));
-      formForgot.addEventListener('submit', (e) => {
-        e.preventDefault();
-        clearFeedback();
-        setError('A recuperação de senha ainda não está disponível.');
-      });
 
       const backdrop = document.getElementById('lumen-light-backdrop');
       const particlesCanvas = document.getElementById('lumen-particles-canvas');

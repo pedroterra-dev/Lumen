@@ -17,6 +17,8 @@ if (!db.prepare('PRAGMA table_info(entries)').all().some(c => c.name === 'series
 db.exec('CREATE TABLE IF NOT EXISTS budgets(user_id INTEGER, category TEXT, cents INTEGER NOT NULL, PRIMARY KEY(user_id,category))');
 for (const [t, c, tipo] of [['users','name','TEXT'],['users','close_day','INTEGER'],['users','due_day','INTEGER'],['entries','card','INTEGER'],['series','card','INTEGER']])
   if (!db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${tipo}`);
+const semGrupo = !db.prepare('PRAGMA table_info(entries)').all().some(c => c.name === 'grupo');
+if (semGrupo) db.exec('ALTER TABLE entries ADD COLUMN grupo INTEGER');
 const app = express();
 const PROD = process.env.NODE_ENV === 'production';
 app.disable('x-powered-by');
@@ -94,6 +96,30 @@ function addMonths(date, n) {
   const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
   return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
 }
+// parcelas da mesma compra dividem o mesmo "grupo"; aqui ligamos as que foram gravadas antes disso existir
+const PARCELA = / \((\d+)\/(\d+)\)$/;
+function agruparAntigas(uid) {
+  const marcar = db.prepare('UPDATE entries SET grupo=? WHERE id=?');
+  const l = db.prepare('SELECT * FROM entries WHERE user_id=? AND grupo IS NULL AND series IS NULL ORDER BY id').all(uid);
+  const conjuntos = new Map(), anuais = [];
+  for (const e of l) {
+    const p = PARCELA.exec(e.title);
+    if (p) { // mesmo nome, mesmo total de parcelas e mesmo mês de início
+      const inicio = Number(e.date.slice(0, 4)) * 12 + Number(e.date.slice(5, 7)) - Number(p[1]);
+      const chave = JSON.stringify([e.title.replace(PARCELA, ''), p[2], inicio]);
+      conjuntos.set(chave, [...(conjuntos.get(chave) || []), { ...e, i: p[1] }]);
+      continue;
+    }
+    const ultimo = anuais.at(-1)?.at(-1); // repetição anual: gravadas em sequência, 12 meses entre elas
+    if (ultimo && ultimo.id === e.id - 1 && ultimo.title === e.title && ultimo.cents === e.cents && addMonths(ultimo.date, 12) === e.date) anuais.at(-1).push(e);
+    else anuais.push([e]);
+  }
+  for (const c of [...conjuntos.values(), ...anuais]) {
+    const ambiguo = c[0].i && new Set(c.map(e => e.i)).size < c.length; // duas compras idênticas: não dá para separar com segurança
+    if (c.length > 1 && !ambiguo) for (const e of c) marcar.run(c[0].id, e.id);
+  }
+}
+if (semGrupo) for (const u of db.prepare('SELECT id FROM users').all()) agruparAntigas(u.id);
 const out = ({ cents, user_id, ...e }) => ({ ...e, amount: cents / 100 });
 
 // contas "todo mês": mantém sempre os próximos 12 meses gerados
@@ -136,30 +162,49 @@ app.post('/api/entries', auth, (req, res) => {
   const step = rec === 'Anual' ? 12 : 1;
   const ins = db.prepare('INSERT INTO entries(user_id,type,title,category,cents,date,card) VALUES(?,?,?,?,?,?,?)');
   db.exec('BEGIN');
-  for (let i = 0; i < n; i++)
-    ins.run(req.uid, i && e.type === 'expense' ? 'payable' : e.type, rec.startsWith('Parcelado') || rec === 'Assinatura' ? `${e.title} (${i + 1}/${n})` : e.title, e.category, e.cents, addMonths(e.date, i * step), card);
+  let grupo = null;
+  for (let i = 0; i < n; i++) {
+    const { lastInsertRowid: id } = ins.run(req.uid, i && e.type === 'expense' ? 'payable' : e.type, rec.startsWith('Parcelado') || rec === 'Assinatura' ? `${e.title} (${i + 1}/${n})` : e.title, e.category, e.cents, addMonths(e.date, i * step), card);
+    if (n > 1) db.prepare('UPDATE entries SET grupo=? WHERE id=?').run(grupo ??= id, id);
+  }
   db.exec('COMMIT');
   res.status(201).json({ created: n });
 });
 app.put('/api/entries/:id', auth, (req, res) => {
   const e = parse(req.body);
   if (!e) return res.status(400).json({ error: 'Dados inválidos.' });
-  const r = db.prepare('UPDATE entries SET type=?,title=?,category=?,cents=?,date=? WHERE id=? AND user_id=?')
-    .run(e.type, e.title, e.category, e.cents, e.date, req.params.id, req.uid);
-  const atual = db.prepare('SELECT series,date FROM entries WHERE id=? AND user_id=?').get(req.params.id, req.uid);
-  if (req.query.futuros && atual?.series) {
+  const atual = db.prepare('SELECT * FROM entries WHERE id=? AND user_id=?').get(req.params.id, req.uid);
+  if (!atual) return res.status(404).json({ error: 'Não encontrado.' });
+  const { futuros, todas } = req.query;
+  if ((futuros || todas) && atual.grupo) e.title = e.title.replace(PARCELA, '') + (PARCELA.exec(atual.title)?.[0] || '');
+  let n = 1;
+  db.exec('BEGIN');
+  db.prepare('UPDATE entries SET type=?,title=?,category=?,cents=?,date=? WHERE id=?').run(e.type, e.title, e.category, e.cents, e.date, atual.id);
+  if (futuros && atual.series) {
     db.prepare('UPDATE series SET title=?,category=?,cents=? WHERE id=? AND user_id=?').run(e.title, e.category, e.cents, atual.series, req.uid);
-    db.prepare('UPDATE entries SET title=?,category=?,cents=? WHERE series=? AND user_id=? AND date>?').run(e.title, e.category, e.cents, atual.series, req.uid, atual.date);
+    n += Number(db.prepare('UPDATE entries SET title=?,category=?,cents=? WHERE series=? AND user_id=? AND date>? AND id<>?').run(e.title, e.category, e.cents, atual.series, req.uid, atual.date, atual.id).changes);
+  } else if ((futuros || todas) && atual.grupo) {
+    // cada parcela mantém o seu número (2/6) e se já foi paga; se a data mudou, as outras acompanham mês a mês
+    const mes = d => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)), nome = e.title.replace(PARCELA, '');
+    for (const p of db.prepare('SELECT * FROM entries WHERE grupo=? AND user_id=? AND id<>?').all(atual.grupo, req.uid, atual.id)) {
+      if (!todas && p.date <= atual.date) continue;
+      const data = e.date === atual.date ? p.date : addMonths(e.date, mes(p.date) - mes(atual.date));
+      db.prepare('UPDATE entries SET title=?,category=?,cents=?,date=? WHERE id=?').run(nome + (PARCELA.exec(p.title)?.[0] || ''), e.category, e.cents, data, p.id);
+      n++;
+    }
   }
-  res.status(r.changes ? 200 : 404).json({ updated: r.changes });
+  db.exec('COMMIT');
+  res.json({ updated: n });
 });
 app.delete('/api/entries/:id', auth, (req, res) => {
-  const atual = db.prepare('SELECT series,date FROM entries WHERE id=? AND user_id=?').get(req.params.id, req.uid);
+  const atual = db.prepare('SELECT series,grupo,date FROM entries WHERE id=? AND user_id=?').get(req.params.id, req.uid);
   if (req.query.futuros && atual?.series) { // encerra a repetição
     db.prepare('DELETE FROM series WHERE id=? AND user_id=?').run(atual.series, req.uid);
     const r = db.prepare('DELETE FROM entries WHERE series=? AND user_id=? AND date>=?').run(atual.series, req.uid, atual.date);
     return res.json({ deleted: r.changes });
   }
+  if (req.query.futuros && atual?.grupo)
+    return res.json({ deleted: db.prepare('DELETE FROM entries WHERE grupo=? AND user_id=? AND date>=?').run(atual.grupo, req.uid, atual.date).changes });
   const r = db.prepare('DELETE FROM entries WHERE id=? AND user_id=?').run(req.params.id, req.uid);
   res.status(r.changes ? 200 : 404).json({ deleted: r.changes });
 });
@@ -228,7 +273,7 @@ app.get('/api/backup', auth, (req, res) => {
   const q = sql => db.prepare(sql).all(req.uid);
   res.attachment('lumen-backup.json').json({ app: 'vertice', version: 1,
     settings: db.prepare('SELECT name,close_day,due_day FROM users WHERE id=?').get(req.uid),
-    entries: q('SELECT type,title,category,cents/100.0 AS amount,date,series,card FROM entries WHERE user_id=?'),
+    entries: q('SELECT type,title,category,cents/100.0 AS amount,date,series,card,grupo FROM entries WHERE user_id=? ORDER BY id'),
     series: q('SELECT id,type,title,category,cents/100.0 AS amount,start,made,card FROM series WHERE user_id=?'),
     budgets: q('SELECT category,cents/100.0 AS amount FROM budgets WHERE user_id=?'),
     goals: q('SELECT id,kind,name,target/100.0 AS target FROM goals WHERE user_id=?').map(({ id, ...g }) => ({ ...g, moves: db.prepare('SELECT cents,date FROM moves WHERE goal_id=?').all(id) })) });
@@ -242,7 +287,7 @@ app.post('/api/restore', auth, big, (req, res) => {
   db.exec('BEGIN');
   try {
     for (const t of ['entries', 'series', 'budgets', 'goals']) db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid);
-    const ids = new Map();
+    const ids = new Map(), grupos = new Map();
     for (const s of b.series) {
       const e = parse({ ...s, date: s.start }) || invalido();
       if (!(Number.isInteger(s.made) && s.made >= 0 && s.made <= 1200)) invalido();
@@ -250,8 +295,13 @@ app.post('/api/restore', auth, big, (req, res) => {
     }
     for (const x of b.entries) {
       const e = parse(x) || invalido();
-      db.prepare('INSERT INTO entries(user_id,type,title,category,cents,date,series,card) VALUES(?,?,?,?,?,?,?,?)').run(uid, e.type, e.title, e.category, e.cents, e.date, ids.get(x.series) ?? null, x.card ? 1 : null);
+      const { lastInsertRowid: id } = db.prepare('INSERT INTO entries(user_id,type,title,category,cents,date,series,card) VALUES(?,?,?,?,?,?,?,?)').run(uid, e.type, e.title, e.category, e.cents, e.date, ids.get(x.series) ?? null, x.card ? 1 : null);
+      if (Number.isInteger(x.grupo)) {
+        if (!grupos.has(x.grupo)) grupos.set(x.grupo, id);
+        db.prepare('UPDATE entries SET grupo=? WHERE id=?').run(grupos.get(x.grupo), id);
+      }
     }
+    agruparAntigas(uid); // backups feitos antes das parcelas ligadas
     for (const x of b.budgets) db.prepare('INSERT OR REPLACE INTO budgets VALUES(?,?,?)').run(uid, texto(x.category, 60), valor(x.amount));
     for (const g of b.goals) {
       const id = db.prepare('INSERT INTO goals(user_id,kind,name,target) VALUES(?,?,?,?)').run(uid, g.kind === 'reserva' ? 'reserva' : 'meta', texto(g.name, 80), valor(g.target)).lastInsertRowid;
@@ -303,12 +353,15 @@ const pages = { '/': 'in_cio', '/lancamentos': 'lan_amentos', '/novo': 'adiciona
 const topo = /<header[\s\S]*?<\/header>/;
 // monta o menu no servidor: a página já chega pronta, sem mudar depois de carregar
 const menu = [['/', 'Início'], ['/lancamentos', 'Lançamentos'], ['/relatorios', 'Relatórios'], ['/contas', 'Contas a pagar'], ['/metas', 'Metas'], ['/api/export.csv', 'Baixar planilha']];
-const estiloTopo = `<style>@view-transition{navigation:auto}html{scrollbar-gutter:stable;background:#090A0C}header{view-transition-name:topo}header a,header button{white-space:nowrap}header nav{gap:4px!important}main{opacity:0;animation:mostrar 0s 1.5s forwards}body.pronto main{opacity:1;animation:none}@keyframes mostrar{to{opacity:1}}@media(max-width:800px){header,header>div{flex-wrap:wrap;height:auto!important}header nav{display:flex!important;order:9;width:100%;overflow-x:auto;white-space:nowrap}table{display:block;overflow-x:auto;white-space:nowrap}}</style>`;
+const estiloTopo = `<style>@view-transition{navigation:auto}html{scrollbar-gutter:stable;background:#090A0C}html{color-scheme:dark}#topo{view-transition-name:topo}#topo a,#topo button{white-space:nowrap}#topo nav{gap:4px!important}main{opacity:0;animation:mostrar 0s 1.5s forwards}body.pronto main{opacity:1;animation:none}@keyframes mostrar{to{opacity:1}}@media(max-width:800px){#topo>div{flex-wrap:wrap;height:auto!important;padding-top:10px;padding-bottom:8px;row-gap:8px}#topo nav{display:flex!important;order:9;width:100%;overflow-x:auto;white-space:nowrap}#topo a[href="/novo"]{padding:10px 14px}#topo a[href="/novo"] span:last-child{display:none}table{display:block;overflow-x:auto;white-space:nowrap}}</style>`;
 function montarTopo(header, route) {
   const links = menu.map(([href, texto]) => `<a href="${href}" ${href === route
     ? 'aria-current="page" class="px-3 py-1.5 rounded-md bg-surface-container-high font-label text-label-lg text-on-surface"'
     : 'class="px-3 py-1.5 rounded-md font-body text-body-md text-on-surface-variant hover:text-on-surface"'}>${texto}</a>`).join('');
   return header
+    .replace('<header', '<header id="topo"')
+    .replace(/<nav aria-label="Navegação móvel"[\s\S]*?<\/nav>/, '') // o menu principal já se adapta ao celular
+    .replace(/<a (?=[^>]*AdicionarLancamento\.html)/, '<a aria-label="Novo lançamento" ')
     .replace(/(<nav[^>]*>)[\s\S]*?<\/nav>/, (_, abre) => abre + links + '</nav>')
     .replace(/<a[^>]*AdicionarLancamento\.html[\s\S]*?<\/a>/, a => a + '<button id="sair" type="button" style="padding:8px 14px;border-radius:8px;border:1px solid #3a3d45;cursor:pointer">Sair</button>');
 }
