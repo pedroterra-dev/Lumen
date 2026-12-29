@@ -139,6 +139,7 @@ renda.children[0].children[1].textContent = entradas ? pct(saidas, entradas) + '
 const [vermelho, verde] = renda.children[1].children;
 const usado = entradas ? Math.min(saidas / entradas * 100, 100) : saidas ? 100 : 0;
 vermelho.style.width = usado + '%'; verde.style.width = (100 - usado) + '%';
+crescer(vermelho.parentElement, [[vermelho, { width: '0%' }, { width: usado + '%' }], [verde, { width: '100%' }, { width: (100 - usado) + '%' }]]);
 const [s, l] = renda.children[2].children;
 s.textContent = 'Saídas: ' + brl(saidas); l.textContent = 'Livre: ' + brl(sobra);
 
@@ -148,16 +149,7 @@ const pizza = document.getElementById('panel-pie-svg'), legenda = document.getEl
 const cores = ['#ff5a66', '#f5b942', '#60a5fa', '#a78bfa', '#34d399', '#f472b6', '#9ca3af'];
 const despesas = doMes.filter(e => e.type !== 'income');
 const categorias = [...new Set(despesas.map(e => e.category))].map(c => [c, soma(despesas.filter(e => e.category === c), 'expense', 'payable')]).sort((a, b) => b[1] - a[1]);
-const ponto = f => `${100 + 88 * Math.sin(f * 2 * Math.PI)} ${100 - 88 * Math.cos(f * 2 * Math.PI)}`;
-let inicio = 0;
-pizza.replaceChildren(...categorias.map(([, v], i) => {
-  const fim = inicio + v / saidas;
-  const n = document.createElementNS('http://www.w3.org/2000/svg', categorias.length === 1 ? 'circle' : 'path');
-  const attrs = categorias.length === 1 ? { cx: 100, cy: 100, r: 88 } : { d: `M 100 100 L ${ponto(inicio)} A 88 88 0 ${fim - inicio > 0.5 ? 1 : 0} 1 ${ponto(fim)} Z` };
-  for (const [k, val] of Object.entries({ ...attrs, fill: cores[i % cores.length], stroke: '#050607', 'stroke-width': 2 })) n.setAttribute(k, val);
-  inicio = fim;
-  return n;
-}));
+desenharPizza(pizza, categorias, cores);
 pizza.style.display = categorias.length ? '' : 'none';
 legenda.replaceChildren(...categorias.map(([nome, v], i) => {
   const linha = document.createElement('div');

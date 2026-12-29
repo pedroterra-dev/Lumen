@@ -432,7 +432,7 @@ for (const [route, prefix] of Object.entries(pages)) {
       .replace(/href="(?:\.\.\/[^"#]*?)?(Inicio|Painel|Lancamentos|Relatorios|AdicionarLancamento|Metas|ContasAPagar|Perfil|Auth)\.html/g,
         (_, p) => 'href="' + { Inicio: '/', Painel: '/', Lancamentos: '/lancamentos', Relatorios: '/relatorios', AdicionarLancamento: '/novo', Metas: '/metas', ContasAPagar: '/contas', Perfil: '/perfil', Auth: '/login.html' }[p])
       .replace(/href="#extrato"/g, 'href="/lancamentos"')
-      .replace('</body>', `<script src="/nav.js"></script><script src="/janela.js"></script><script src="/lumen.js"></script><script src="/${logado ? 'painel' : { '/contas': 'contas', '/perfil': 'perfil', '/metas': 'metas', '/relatorios': 'relat' }[route] || 'app'}.js"></script></body>`);
+      .replace('</body>', `<script src="/nav.js"></script><script src="/janela.js"></script><script src="/graficos.js"></script><script src="/lumen.js"></script><script src="/${logado ? 'painel' : { '/contas': 'contas', '/perfil': 'perfil', '/metas': 'metas', '/relatorios': 'relat' }[route] || 'app'}.js"></script></body>`);
     res.set('Cache-Control', 'no-store').send(html);
   });
 }

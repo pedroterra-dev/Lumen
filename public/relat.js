@@ -67,17 +67,7 @@ const desenhar = periodo => {
   texto('donut-total', brl(total));
 
   // rosca e legenda por categoria
-  // fatias da pizza
-  const ponto = f => `${100 + 88 * Math.sin(f * 2 * Math.PI)} ${100 - 88 * Math.cos(f * 2 * Math.PI)}`;
-  const forma = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
-  let ini = 0;
-  pizza.replaceChildren(...cats.map(([, v], i) => {
-    const fim = ini + v / total, estilo = { fill: cores[i % cores.length], stroke: '#050607', 'stroke-width': 2 };
-    const n = cats.length === 1 ? forma('circle', { cx: 100, cy: 100, r: 88, ...estilo })
-      : forma('path', { d: `M 100 100 L ${ponto(ini)} A 88 88 0 ${fim - ini > 0.5 ? 1 : 0} 1 ${ponto(fim)} Z`, ...estilo });
-    ini = fim;
-    return n;
-  }));
+  desenharPizza(pizza, cats, cores);
   legenda.replaceChildren(...cats.map(([nome, v], i) => {
     const item = itemLegenda.cloneNode(true), [cab, barra] = item.children;
     const ponto = cab.firstElementChild.firstElementChild; ponto.style.background = cores[i % cores.length];
@@ -116,6 +106,8 @@ colunas.replaceChildren(...seis.map((m, i) => {
   c.children[1].textContent = curto(m);
   return c;
 }));
+// barras sobem da base, um mês depois do outro
+crescer(colunas, [...colunas.children].flatMap((c, i) => [...c.children[0].children].map(b => { b.style.transformOrigin = 'bottom'; return [b, { transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }, i * 90]; })));
 const periodoBarras = folha('Jul — Dez');
 if (periodoBarras) periodoBarras.textContent = `${curto(seis[0])} — ${curto(seis[5])} ${agora.getFullYear()}`;
 const botoes = all('[data-period]');
