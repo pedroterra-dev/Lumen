@@ -70,7 +70,7 @@ const previsao = document.querySelector('section[aria-label="Previsão dos próx
 if (doMes.length) document.querySelector('section[aria-label="Atalho para mês sem lançamentos"]').style.display = 'none';
 // lançamento rápido de entrada
 const $ = id => document.getElementById(id);
-$('quick-income-amount').value = '';
+$('quick-income-amount').value = ''; $('quick-income-date').value = hoje;
 $('quick-income-kind').onchange = () => $('quick-income-desc').value = $('quick-income-kind').value;
 $('quick-income-form').onsubmit = async ev => {
   ev.preventDefault();
@@ -81,7 +81,7 @@ $('quick-income-form').onsubmit = async ev => {
   const v = $('quick-income-amount').value.replace(/[^\d.,]/g, '');
   const amount = Number(v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(v) ? v.replace(/\./g, '') : v);
   const tipo = $('quick-income-kind').value;
-  const r = await fetch('/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'income', amount, title: $('quick-income-desc').value, category: tipo === 'Salário mensal' ? 'Remuneração' : 'Renda extra', date: hoje }) });
+  const r = await fetch('/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'income', amount, title: $('quick-income-desc').value, category: tipo === 'Salário mensal' ? 'Remuneração' : 'Renda extra', date: $('quick-income-date').value, recurrence: $('quick-income-repeat').checked ? 'Sempre' : '' }) });
   if (r.ok) return void (location = '/?entrada=1');
   alert('Não salvou. Confira o valor e a descrição.');
   } catch { alert('Não foi possível conectar ao servidor.'); }
@@ -128,8 +128,7 @@ caixa.replaceChildren(...pendentes.map(e => {
   vence.textContent = (e.date < hoje ? 'Venceu em ' : 'Vence em ') + curta(e.date);
   div.children[1].children[0].textContent = signed(-e.amount);
   div.querySelector('button').onclick = async () => {
-    await fetch('/api/entries/' + e.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...e, type: 'expense' }) });
-    location.reload();
+    if (await pagarConta(e)) location.reload();
   };
   return div;
 }));

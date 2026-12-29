@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS goals(id INTEGER PRIMARY KEY, user_id INTEGER NOT NUL
 CREATE TABLE IF NOT EXISTS moves(id INTEGER PRIMARY KEY, goal_id INTEGER NOT NULL REFERENCES goals(id) ON DELETE CASCADE, cents INTEGER NOT NULL, date TEXT NOT NULL);`);
 if (!db.prepare('PRAGMA table_info(entries)').all().some(c => c.name === 'series')) db.exec('ALTER TABLE entries ADD COLUMN series INTEGER');
 db.exec('CREATE TABLE IF NOT EXISTS budgets(user_id INTEGER, category TEXT, cents INTEGER NOT NULL, PRIMARY KEY(user_id,category))');
-for (const [t, c, tipo] of [['users','name','TEXT'],['users','close_day','INTEGER'],['users','due_day','INTEGER'],['entries','card','INTEGER'],['series','card','INTEGER']])
+for (const [t, c, tipo] of [['users','name','TEXT'],['users','close_day','INTEGER'],['users','due_day','INTEGER'],['entries','card','INTEGER'],['series','card','INTEGER'],['series','variavel','INTEGER'],['goals','prazo','TEXT'],['users','demo','INTEGER']])
   if (!db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${tipo}`);
 const semGrupo = !db.prepare('PRAGMA table_info(entries)').all().some(c => c.name === 'grupo');
 if (semGrupo) db.exec('ALTER TABLE entries ADD COLUMN grupo INTEGER');
@@ -68,7 +68,7 @@ function limit(req, res, next) {
   const now = Date.now(); let t = tries.get(req.ip);
   if (!t || now > t.until) tries.set(req.ip, t = { n: 0, until: now + 9e5 });
   // login e troca de senha que dão certo não contam como tentativa
-  if (req.path !== '/api/register') res.on('finish', () => { if (res.statusCode < 400) t.n--; });
+  if (!['/api/register', '/api/demo'].includes(req.path)) res.on('finish', () => { if (res.statusCode < 400) t.n--; });
   if (++t.n > 10) return res.status(429).json({ error: 'Muitas tentativas. Aguarde 15 minutos.' });
   next();
 }
@@ -96,7 +96,26 @@ app.post('/api/login', limit, (req, res) => {
   if (!u.hash.startsWith('$2')) db.prepare('UPDATE users SET hash=? WHERE id=?').run(hashPass(pass), u.id);
   startSession(res, u.id);
 });
+// demonstração: cada visitante recebe uma conta própria com dados fictícios, apagada ao sair ou em 24 horas
+function apagarUsuario(uid) {
+  db.exec('BEGIN');
+  for (const t of ['entries', 'series', 'budgets', 'goals', 'sessions']) db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(uid);
+  db.prepare('DELETE FROM users WHERE id=?').run(uid);
+  db.exec('COMMIT');
+}
+function limparDemos(manter = 200) {
+  db.prepare('SELECT id,demo FROM users WHERE demo IS NOT NULL ORDER BY demo DESC,id DESC').all().forEach((u, i) => { if (i >= manter || u.demo < Date.now() - 864e5) apagarUsuario(u.id); });
+}
+app.post('/api/demo', limit, (req, res) => {
+  limparDemos(199);
+  const id = db.prepare('INSERT INTO users(email,hash,name,demo) VALUES(?,?,?,?)').run(`demo-${crypto.randomBytes(8).toString('hex')}@demo.invalid`, DUMMY, 'Visitante', Date.now()).lastInsertRowid;
+  require('./demo')(db, id, today(), addMonths, extend);
+  startSession(res, id);
+});
+const sessao = req => db.prepare('SELECT u.id,u.demo FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?').get(sha(cookie(req)), Date.now());
 app.post('/api/logout', (req, res) => {
+  const u = sessao(req);
+  if (u?.demo) apagarUsuario(u.id);
   db.prepare('DELETE FROM sessions WHERE token=?').run(sha(cookie(req)));
   res.clearCookie('sid').json({ ok: true });
 });
@@ -162,7 +181,7 @@ function extend(uid) {
   }
 }
 app.get('/api/entries', auth, (req, res) => extend(req.uid) ||
-  res.json(db.prepare('SELECT * FROM entries WHERE user_id=? ORDER BY date DESC, id DESC').all(req.uid).map(out)));
+  res.json(db.prepare('SELECT e.*, s.variavel FROM entries e LEFT JOIN series s ON s.id=e.series WHERE e.user_id=? ORDER BY e.date DESC, e.id DESC').all(req.uid).map(out)));
 app.post('/api/entries', auth, (req, res) => {
   const e = parse(req.body);
   if (!e) return res.status(400).json({ error: 'Dados inválidos.' });
@@ -179,7 +198,7 @@ app.post('/api/entries', auth, (req, res) => {
     e.type = 'payable';
   }
   if (rec === 'Sempre') {
-    db.prepare('INSERT INTO series(user_id,type,title,category,cents,start,made,card) VALUES(?,?,?,?,?,?,0,?)').run(req.uid, e.type, e.title, e.category, e.cents, e.date, card);
+    db.prepare('INSERT INTO series(user_id,type,title,category,cents,start,made,card,variavel) VALUES(?,?,?,?,?,?,0,?,?)').run(req.uid, e.type, e.title, e.category, e.cents, e.date, card, req.body.variavel && e.type !== 'income' ? 1 : null);
     extend(req.uid);
     return res.status(201).json({ created: true });
   }
@@ -245,7 +264,7 @@ app.get('/api/export.csv', auth, (req, res) => {
 });
 
 // perfil, senha e limites
-app.get('/api/me', auth, (req, res) => res.json(db.prepare('SELECT email,name,close_day,due_day FROM users WHERE id=?').get(req.uid)));
+app.get('/api/me', auth, (req, res) => res.json(db.prepare('SELECT email,name,close_day,due_day,demo IS NOT NULL AS demo FROM users WHERE id=?').get(req.uid)));
 app.put('/api/me', auth, (req, res) => {
   const dia = v => Number.isInteger(+v) && +v >= 1 && +v <= 31 ? +v : null;
   db.prepare('UPDATE users SET name=?,close_day=?,due_day=? WHERE id=?').run(String(req.body.name || '').trim().slice(0, 60), dia(req.body.close_day), dia(req.body.due_day), req.uid);
@@ -254,10 +273,7 @@ app.put('/api/me', auth, (req, res) => {
 app.delete('/api/me', limit, auth, (req, res) => {
   const { hash } = db.prepare('SELECT hash FROM users WHERE id=?').get(req.uid);
   if (!checkPass(String(req.body?.senha || ''), hash)) return res.status(400).json({ error: 'Senha incorreta.' });
-  db.exec('BEGIN');
-  for (const t of ['entries', 'series', 'budgets', 'goals', 'sessions']) db.prepare(`DELETE FROM ${t} WHERE user_id=?`).run(req.uid);
-  db.prepare('DELETE FROM users WHERE id=?').run(req.uid);
-  db.exec('COMMIT');
+  apagarUsuario(req.uid);
   res.clearCookie('sid').json({ ok: true });
 });
 app.put('/api/password', limit, auth, (req, res) => {
@@ -280,13 +296,14 @@ app.put('/api/budgets', auth, (req, res) => {
 });
 
 // contas recorrentes
-app.get('/api/series', auth, (req, res) => res.json(db.prepare('SELECT id,type,title,category,cents/100.0 AS amount,start FROM series WHERE user_id=?').all(req.uid)));
+app.get('/api/series', auth, (req, res) => res.json(db.prepare('SELECT id,type,title,category,cents/100.0 AS amount,start,variavel FROM series WHERE user_id=?').all(req.uid)));
 const serie = (req, res, next) => db.prepare('SELECT 1 FROM series WHERE id=? AND user_id=?').get(req.params.id, req.uid) ? next() : res.status(404).json({ error: 'Não encontrada.' });
 const futuras = "series=? AND user_id=? AND ((type='payable' AND date>=?) OR (type='income' AND date>?))";
 app.put('/api/series/:id', auth, serie, (req, res) => {
   const c = Math.round(Number(req.body.amount) * 100);
   if (!Number.isSafeInteger(c) || c <= 0) return res.status(400).json({ error: 'Valor inválido.' });
   db.prepare('UPDATE series SET cents=? WHERE id=?').run(c, req.params.id);
+  if (typeof req.body.variavel === 'boolean') db.prepare("UPDATE series SET variavel=? WHERE id=? AND type<>'income'").run(req.body.variavel ? 1 : null, req.params.id);
   db.prepare('UPDATE entries SET cents=? WHERE ' + futuras).run(c, req.params.id, req.uid, today(), today());
   res.json({ ok: true });
 });
@@ -302,9 +319,9 @@ app.get('/api/backup', auth, (req, res) => {
   res.attachment('lumen-backup.json').json({ app: 'vertice', version: 1,
     settings: db.prepare('SELECT name,close_day,due_day FROM users WHERE id=?').get(req.uid),
     entries: q('SELECT type,title,category,cents/100.0 AS amount,date,series,card,grupo FROM entries WHERE user_id=? ORDER BY id'),
-    series: q('SELECT id,type,title,category,cents/100.0 AS amount,start,made,card FROM series WHERE user_id=?'),
+    series: q('SELECT id,type,title,category,cents/100.0 AS amount,start,made,card,variavel FROM series WHERE user_id=?'),
     budgets: q('SELECT category,cents/100.0 AS amount FROM budgets WHERE user_id=?'),
-    goals: q('SELECT id,kind,name,target/100.0 AS target FROM goals WHERE user_id=?').map(({ id, ...g }) => ({ ...g, moves: db.prepare('SELECT cents,date FROM moves WHERE goal_id=?').all(id) })) });
+    goals: q('SELECT id,kind,name,target/100.0 AS target,prazo FROM goals WHERE user_id=?').map(({ id, ...g }) => ({ ...g, moves: db.prepare('SELECT cents,date FROM moves WHERE goal_id=?').all(id) })) });
 });
 app.post('/api/restore', auth, big, (req, res) => {
   const b = req.body || {}, uid = req.uid;
@@ -319,7 +336,7 @@ app.post('/api/restore', auth, big, (req, res) => {
     for (const s of b.series) {
       const e = parse({ ...s, date: s.start }) || invalido();
       if (!(Number.isInteger(s.made) && s.made >= 0 && s.made <= 1200)) invalido();
-      ids.set(s.id, db.prepare('INSERT INTO series(user_id,type,title,category,cents,start,made,card) VALUES(?,?,?,?,?,?,?,?)').run(uid, e.type, e.title, e.category, e.cents, e.date, s.made, s.card ? 1 : null).lastInsertRowid);
+      ids.set(s.id, db.prepare('INSERT INTO series(user_id,type,title,category,cents,start,made,card,variavel) VALUES(?,?,?,?,?,?,?,?,?)').run(uid, e.type, e.title, e.category, e.cents, e.date, s.made, s.card ? 1 : null, s.variavel ? 1 : null).lastInsertRowid);
     }
     for (const x of b.entries) {
       const e = parse(x) || invalido();
@@ -332,7 +349,7 @@ app.post('/api/restore', auth, big, (req, res) => {
     agruparAntigas(uid); // backups feitos antes das parcelas ligadas
     for (const x of b.budgets) db.prepare('INSERT OR REPLACE INTO budgets VALUES(?,?,?)').run(uid, texto(x.category, 60), valor(x.amount));
     for (const g of b.goals) {
-      const id = db.prepare('INSERT INTO goals(user_id,kind,name,target) VALUES(?,?,?,?)').run(uid, g.kind === 'reserva' ? 'reserva' : 'meta', texto(g.name, 80), valor(g.target)).lastInsertRowid;
+      const id = db.prepare('INSERT INTO goals(user_id,kind,name,target,prazo) VALUES(?,?,?,?,?)').run(uid, g.kind === 'reserva' ? 'reserva' : 'meta', texto(g.name, 80), valor(g.target), prazo(g.prazo) || null).lastInsertRowid;
       for (const m of Array.isArray(g.moves) ? g.moves : []) move(id, Number.isSafeInteger(m.cents) ? m.cents : invalido(), /^(\d{4}-\d\d-\d\d)?$/.test(m.date) ? m.date : invalido());
     }
     const s = b.settings || {}, dia = v => (Number.isInteger(v) && v >= 1 && v <= 31 ? v : null);
@@ -351,21 +368,25 @@ const meta = (req, res, next) => {
   req.goal = db.prepare('SELECT * FROM goals WHERE id=? AND user_id=?').get(req.params.id, req.uid);
   req.goal ? next() : res.status(404).json({ error: 'Não encontrada.' });
 };
+// prazo no formato AAAA-MM; vazio = sem prazo; undefined = inválido
+const prazo = v => !v ? '' : /^20\d\d-(0[1-9]|1[0-2])$/.test(v) ? v : undefined;
 const bad = res => res.status(400).json({ error: 'Confira o nome e os valores.' });
 const move = (id, c, date) => db.prepare('INSERT INTO moves(goal_id,cents,date) VALUES(?,?,?)').run(id, c, date);
-app.get('/api/goals', auth, (req, res) => res.json(db.prepare('SELECT id,kind,name,target FROM goals WHERE user_id=?').all(req.uid)
+app.get('/api/goals', auth, (req, res) => res.json(db.prepare('SELECT id,kind,name,target,prazo FROM goals WHERE user_id=?').all(req.uid)
   .map(g => ({ ...g, target: g.target / 100, moves: db.prepare('SELECT cents,date FROM moves WHERE goal_id=?').all(g.id) }))));
 app.post('/api/goals', auth, (req, res) => {
   const name = String(req.body.name || '').trim().slice(0, 80), target = cents(req.body.target), initial = cents(req.body.initial || 0);
-  if (!name || !(target > 0) || !(initial >= 0)) return bad(res);
-  const id = db.prepare('INSERT INTO goals(user_id,kind,name,target) VALUES(?,?,?,?)').run(req.uid, req.body.kind === 'reserva' ? 'reserva' : 'meta', name, target).lastInsertRowid;
+  const ate = prazo(req.body.prazo);
+  if (!name || !(target > 0) || !(initial >= 0) || ate === undefined) return bad(res);
+  const id = db.prepare('INSERT INTO goals(user_id,kind,name,target,prazo) VALUES(?,?,?,?,?)').run(req.uid, req.body.kind === 'reserva' ? 'reserva' : 'meta', name, target, ate || null).lastInsertRowid;
   if (initial) move(id, initial, ''); // dinheiro que já existia não sai da sobra do mês
   res.status(201).json({ id: Number(id) });
 });
 app.put('/api/goals/:id', auth, meta, (req, res) => {
   const name = String(req.body.name || '').trim().slice(0, 80), target = cents(req.body.target);
-  if (!name || !(target > 0)) return bad(res);
-  db.prepare('UPDATE goals SET name=?,target=? WHERE id=?').run(name, target, req.goal.id);
+  const ate = prazo(req.body.prazo ?? req.goal.prazo);
+  if (!name || !(target > 0) || ate === undefined) return bad(res);
+  db.prepare('UPDATE goals SET name=?,target=?,prazo=? WHERE id=?').run(name, target, ate || null, req.goal.id);
   res.json({ ok: true });
 });
 app.post('/api/goals/:id/moves', auth, meta, (req, res) => {
@@ -393,16 +414,17 @@ function montarTopo(header, route) {
     .replace(/(<nav[^>]*>)[\s\S]*?<\/nav>/, (_, abre) => abre + links + '</nav>')
     .replace(/<a[^>]*AdicionarLancamento\.html[\s\S]*?<\/a>/, a => a + '<button id="sair" type="button" style="padding:8px 14px;border-radius:8px;border:1px solid #3a3d45;cursor:pointer">Sair</button>');
 }
+const faixaDemo = '<div role="status" style="position:relative;z-index:20;background:#0f2a20;color:#d1fae5;padding:10px 16px;text-align:center;font-size:14px">Você está na demonstração, com dados fictícios. Eles são apagados quando você sair. <a href="/login.html?criar=1" style="color:#34d399;font-weight:700;text-decoration:underline">Criar minha conta</a></div>';
 for (const [route, prefix] of Object.entries(pages)) {
   const file = path.join(__dirname, 'front', dirs.find(d => d.startsWith(prefix)), 'code.html');
   app.get(route, (req, res) => {
     // na rota inicial, quem está logado recebe o painel no lugar da apresentação
-    const logado = route === '/' && db.prepare('SELECT 1 FROM sessions WHERE token=? AND expires>?').get(sha(cookie(req)), Date.now());
+    const usuario = sessao(req), logado = route === '/' && usuario;
     let base = fs.readFileSync(logado ? path.join(__dirname, 'front', 'painel', 'code.html') : file, 'utf8');
     if (logado || route !== '/') {
       const pasta = dirs.find(d => d.startsWith('contas'));
       const header = fs.readFileSync(path.join(__dirname, 'front', pasta, 'code.html'), 'utf8').match(topo)[0];
-      base = base.replace(topo, () => montarTopo(header, route))
+      base = base.replace(topo, () => montarTopo(header, route) + (usuario?.demo ? faixaDemo : ''))
         .replace('</head>', () => estiloTopo + '</head>');
     }
     const html = base
@@ -410,7 +432,7 @@ for (const [route, prefix] of Object.entries(pages)) {
       .replace(/href="(?:\.\.\/[^"#]*?)?(Inicio|Painel|Lancamentos|Relatorios|AdicionarLancamento|Metas|ContasAPagar|Perfil|Auth)\.html/g,
         (_, p) => 'href="' + { Inicio: '/', Painel: '/', Lancamentos: '/lancamentos', Relatorios: '/relatorios', AdicionarLancamento: '/novo', Metas: '/metas', ContasAPagar: '/contas', Perfil: '/perfil', Auth: '/login.html' }[p])
       .replace(/href="#extrato"/g, 'href="/lancamentos"')
-      .replace('</body>', `<script src="/nav.js"></script><script src="/lumen.js"></script><script src="/${logado ? 'painel' : { '/contas': 'contas', '/perfil': 'perfil', '/metas': 'metas', '/relatorios': 'relat' }[route] || 'app'}.js"></script></body>`);
+      .replace('</body>', `<script src="/nav.js"></script><script src="/janela.js"></script><script src="/lumen.js"></script><script src="/${logado ? 'painel' : { '/contas': 'contas', '/perfil': 'perfil', '/metas': 'metas', '/relatorios': 'relat' }[route] || 'app'}.js"></script></body>`);
     res.set('Cache-Control', 'no-store').send(html);
   });
 }
@@ -423,6 +445,7 @@ app.use((err, req, res, next) => { // sem detalhes internos na resposta
 // cópia diária do banco em backups/ (mantém 14)
 function backupDiario() {
   db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now()); // limpa sessões vencidas
+  limparDemos();
   const dir = path.join(__dirname, 'backups'), alvo = path.join(dir, `dados-${new Date().toLocaleDateString('sv')}.db`);
   fs.mkdirSync(dir, { recursive: true });
   if (!fs.existsSync(alvo)) db.prepare('VACUUM INTO ?').run(alvo);

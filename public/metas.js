@@ -4,17 +4,11 @@ const res = await fetch('/api/goals');
 if (!res.ok) return location.replace('/login.html');
 const todas = await res.json(), metas = todas.filter(g => g.kind !== 'reserva'), list = await (await fetch('/api/entries')).json(), limites = await (await fetch('/api/budgets')).json();
 const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-// aceita 1500 | 1.500 | 1.500,50 | 1500.50
-const num = t => {
-  let v = String(t).replace(/[^\d.,-]/g, '');
-  if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
-  else if (/^-?\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, '');
-  return Number(v) || 0;
-};
+const num = lerValor;
 const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 const send = async (url, method, body) => {
   const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
-  if (r.ok) location.reload(); else alert((await r.json()).error || 'Não salvou.');
+  if (r.ok) location.reload(); else await avisar((await r.json()).error || 'Não salvou.');
   return r.ok;
 };
 // trava o botão enquanto grava, para o clique duplo não repetir
@@ -23,7 +17,7 @@ const aoEnviar = (form, fn) => form.onsubmit = async ev => {
   const b = form.querySelector('[type=submit]');
   if (b.disabled) return;
   b.disabled = true;
-  try { if (await fn()) return; } catch { alert('Não foi possível conectar ao servidor.'); }
+  try { if (await fn()) return; } catch { await avisar('Não foi possível conectar ao servidor.'); }
   b.disabled = false;
 };
 const tem = g => g.moves.reduce((a, m) => a + m.cents, 0) / 100;
@@ -59,7 +53,7 @@ aoEnviar($('reserve-form'), async () => {
   let amount = modo === 'guardar' ? v : modo === 'retirar' ? -v : v - guardado;
   if (!amount) return;
   let id = reservas[0]?.id;
-  if (!id && modo === 'retirar') return alert('Você ainda não tem reserva para retirar.');
+  if (!id && modo === 'retirar') return avisar('Você ainda não tem reserva para retirar.').then(() => false);
   if (!id) {
     const r = await fetch('/api/goals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'reserva', name: 'Reserva de Emergência', target: media * 6 || v || 1 }) });
     id = (await r.json()).id;
@@ -67,19 +61,45 @@ aoEnviar($('reserve-form'), async () => {
   return send(`/api/goals/${id}/moves`, 'POST', { amount, ajuste: modo === 'editar' });
 });
 
-const previa = () => $('form-remaining-preview').textContent = brl(Math.max(0, num($('goal-target').value) - num($('goal-deposited').value)));
-$('goal-target').oninput = $('goal-deposited').oninput = previa;
-aoEnviar($('new-goal-form'), () => send('/api/goals', 'POST', { name: $('goal-name').value, target: num($('goal-target').value), initial: num($('goal-deposited').value) }));
+// quanto guardar por mês para chegar no prazo (o mês atual só conta quando é o próprio prazo)
+const ritmo = (falta, prazo) => {
+  if (!prazo || falta <= 0) return '';
+  const [y, m] = prazo.split('-').map(Number), hoje = new Date(), n = (y - hoje.getFullYear()) * 12 + m - 1 - hoje.getMonth();
+  const ate = new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  if (!(n >= 0)) return `O prazo era ${ate}. Edite a meta para escolher outro.`;
+  const v = brl(Math.ceil(Math.round(falta * 100) / Math.max(n, 1)) / 100);
+  return n ? `Guarde ${v} por mês para chegar lá em ${ate}` : `Faltam ${v} para fechar ainda este mês`;
+};
+const previa = () => {
+  const falta = Math.max(0, num($('goal-target').value) - num($('goal-deposited').value));
+  $('form-remaining-preview').textContent = brl(falta);
+  $('form-pace').textContent = ritmo(falta, $('goal-deadline').value);
+};
+$('goal-target').oninput = $('goal-deposited').oninput = $('goal-deadline').oninput = previa;
+aoEnviar($('new-goal-form'), () => send('/api/goals', 'POST', { name: $('goal-name').value, target: num($('goal-target').value), initial: num($('goal-deposited').value), prazo: $('goal-deadline').value }));
 previa();
 
 $('goals-list').replaceChildren(...metas.map(g => {
   const card = el('article', caixa), p = Math.round(tem(g) / g.target * 100);
-  const mover = sinal => () => { const v = prompt(sinal > 0 ? 'Quanto guardar?' : 'Quanto retirar?'); if (v) send(`/api/goals/${g.id}/moves`, 'POST', { amount: sinal * num(v) }); };
-  const editar = () => { const name = prompt('Nome:', g.name), v = name && prompt('Valor da meta:', String(g.target).replace('.', ',')); if (v) send('/api/goals/' + g.id, 'PUT', { name, target: num(v) }); };
+  const mover = sinal => async () => {
+    const r = await perguntar(sinal > 0 ? `Guardar em ${g.name}` : `Retirar de ${g.name}`, [{ nome: 'valor', rotulo: 'Valor (R$)', tipo: 'valor' }], { ok: sinal > 0 ? 'Guardar' : 'Retirar', texto: `Você já tem ${brl(tem(g))} nesta meta.` });
+    if (!r) return;
+    const v = num(r.valor);
+    if (!(v > 0)) return avisar('Digite um valor maior que zero.');
+    if (sinal < 0 && v > tem(g)) return avisar(`Esta meta só tem ${brl(tem(g))}.`);
+    send(`/api/goals/${g.id}/moves`, 'POST', { amount: sinal * v });
+  };
+  const editar = async () => {
+    const r = await perguntar('Editar meta', [{ nome: 'name', rotulo: 'Nome', valor: g.name }, { nome: 'target', rotulo: 'Valor da meta (R$)', valor: valorTexto(g.target), tipo: 'valor' }, { nome: 'prazo', rotulo: 'Quero até (opcional)', valor: g.prazo, tipo: 'month', opcional: true }]);
+    if (r) send('/api/goals/' + g.id, 'PUT', { name: r.name, target: num(r.target), prazo: r.prazo });
+  };
   const acoes = el('div', 'flex flex-wrap gap-2');
-  acoes.append(botao('Guardar', mover(1)), botao('Retirar', mover(-1)), botao('Editar', editar), botao('Excluir', () => confirm(`Excluir "${g.name}"?`) && send('/api/goals/' + g.id, 'DELETE')));
+  acoes.append(botao('Guardar', mover(1)), botao('Retirar', mover(-1)), botao('Editar', editar), botao('Excluir', () => (async () => await confirmar(`Excluir ${g.name}?`, { texto: 'A meta e o histórico de valores guardados nela serão apagados.', ok: 'Excluir', perigo: true }) && send('/api/goals/' + g.id, 'DELETE'))()));
   card.append(linha(el('h3', 'font-title text-title-md text-on-surface', g.name), el('span', 'font-mono text-mono-md text-primary', p + '%')),
-    barra(p, 'bg-primary'), linha(el('span', 'text-on-surface-variant', `${brl(tem(g))} de ${brl(g.target)}`), el('span', 'text-on-surface-variant', p >= 100 ? 'Meta concluída' : 'Faltam ' + brl(g.target - tem(g)))), acoes);
+    barra(p, 'bg-primary'), linha(el('span', 'text-on-surface-variant', `${brl(tem(g))} de ${brl(g.target)}`), el('span', 'text-on-surface-variant', p >= 100 ? 'Meta concluída' : 'Faltam ' + brl(g.target - tem(g)))));
+  const plano = ritmo(g.target - tem(g), g.prazo);
+  if (plano) card.append(el('p', 'font-body text-body-sm text-primary', plano));
+  card.append(acoes);
   return card;
 }));
 if (!metas.length) $('goals-list').append(el('p', 'text-on-surface-variant', 'Nenhuma meta ainda.'));

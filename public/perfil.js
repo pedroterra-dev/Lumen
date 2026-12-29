@@ -48,5 +48,6 @@ salvar('password-form', 'pass-saved-msg', async () => {
   if (ok) $('password-form').reset();
   return ok;
 });
+if (eu.demo) { area.remove(); $('password-form').remove(); } // a demonstração não tem senha
 document.body.classList.add('pronto');
 })();

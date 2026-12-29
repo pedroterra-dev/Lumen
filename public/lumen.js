@@ -1,4 +1,14 @@
 (() => {
+  // botão "Ver demonstração" da página inicial e do login
+  document.querySelectorAll('[data-demo]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const r = await fetch('/api/demo', { method: 'POST' });
+      if (r.ok) return void (location = '/');
+      alert((await r.json()).error);
+    } catch { alert('Não foi possível conectar ao servidor.'); }
+    b.disabled = false;
+  });
   // Login e cadastro: cabem na janela, sem rolagem
   if (document.getElementById('form-login')) {
     const box = document.querySelector('[data-stitch-vh]');

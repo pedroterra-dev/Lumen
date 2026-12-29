@@ -344,6 +344,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span id="auth-feedback-text" data-design-text-token="body-sm" class="font-body text-body-sm">Acesso confirmado. Redirecionando para o painel...</span>
           </div>
 
+          <button type="button" data-demo class="w-full inline-flex items-center justify-center py-2.5 rounded-md bg-surface-container-high text-on-surface border border-outline-variant font-label text-label-lg hover:border-primary">Ver demonstração, sem cadastro</button>
+
           <footer class="pt-gutter-sm border-t border-outline-variant text-center">
             <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
               Sua senha é guardada de forma protegida e cada conta só vê os próprios lançamentos.
@@ -438,6 +440,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       }
 
       tabs.forEach((t) => t.addEventListener('click', () => setMode(t.getAttribute('data-mode'))));
+
+      if (location.search.includes('criar')) setMode('register');
 
       document.querySelectorAll('.pw-toggle').forEach((btn) => {
         btn.addEventListener('click', () => {

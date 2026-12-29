@@ -44,10 +44,7 @@ function rows(body, l) {
       excluir.replaceWith(...opcoes);
     });
     if (e.type === 'payable') {
-      const paguei = botao('Paguei', async () => {
-        await fetch('/api/entries/' + e.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...e, type: 'expense' }) });
-        location.reload();
-      });
+      const paguei = botao('Paguei', async () => { if (await pagarConta(e)) location.reload(); });
       paguei.style.color = '#34d399'; paguei.style.borderColor = '#2f6b55';
       tr.cells[4].append(paguei);
     }
@@ -163,7 +160,7 @@ if ($('entry-form')) {
     aviso.hidden = !parcelado;
     aviso.textContent = `${n} parcelas de ${brl(num())} = total de ${brl(Math.round(num() * 100) * n / 100)}`;
   };
-  all('[data-type]').forEach(b => b.onclick = () => { type = b.dataset.type; all('[data-type]').forEach(x => { x.setAttribute('aria-checked', x === b); x.style.outline = x === b ? '2px solid' : 'none'; }); listarCategorias(); preview(); });
+  all('[data-type]').forEach(b => b.onclick = () => { type = b.dataset.type; all('[data-type]').forEach(x => { x.setAttribute('aria-checked', x === b); x.style.outline = x === b ? '2px solid' : 'none'; }); listarCategorias(); mostrarVariavel(); preview(); });
   $('entry-amount').value = $('entry-title').value = '';
   const dataHoje = () => $('entry-date').value = new Date().toLocaleDateString('sv');
   dataHoje();
@@ -173,8 +170,13 @@ if ($('entry-form')) {
   Object.assign(meses, { id: 'entry-months', type: 'number', min: 1, max: 120, value: 3, title: 'Quantas parcelas ou meses?', placeholder: 'Quantas parcelas ou meses?', className: rec.className });
   meses.style.marginTop = '8px';
   rec.after(meses);
+  // conta que se repete com valor diferente: o valor lançado vira estimativa
+  const variavel = $('entry-credit-card').closest('label').cloneNode(true), muda = variavel.querySelector('input');
+  muda.id = 'entry-variable'; variavel.querySelector('span').textContent = 'O valor muda todo mês (ex.: luz, água)';
+  meses.after(variavel);
+  const mostrarVariavel = () => { variavel.style.display = rec.value.startsWith('Todo mês') && type !== 'income' ? '' : 'none'; if (variavel.style.display) muda.checked = false; };
   const porMeses = () => /^(Parcelado|Por número)/.test(rec.value);
-  const alternar = () => { meses.style.display = porMeses() ? '' : 'none'; meses.disabled = !porMeses(); };
+  const alternar = () => { mostrarVariavel(); meses.style.display = porMeses() ? '' : 'none'; meses.disabled = !porMeses(); };
   rec.onchange = () => { alternar(); preview(); };
   meses.oninput = preview;
   $('entry-form').addEventListener('reset', () => setTimeout(() => { alternar(); preview(); }));
@@ -203,7 +205,7 @@ if ($('entry-form')) {
     if (enviar.disabled) return;
     enviar.disabled = true; // evita gravar duas vezes no clique duplo
     try {
-    const r = await fetch('/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, amount: num(), title: $('entry-title').value, category: $('entry-category').value, date: $('entry-date').value, recurrence: porMeses() ? 'Assinatura' : rec.value.startsWith('Todo mês') ? 'Sempre' : rec.value, months: Number(meses.value), card: $('entry-credit-card').checked }) });
+    const r = await fetch('/api/entries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, amount: num(), title: $('entry-title').value, category: $('entry-category').value, date: $('entry-date').value, recurrence: porMeses() ? 'Assinatura' : rec.value.startsWith('Todo mês') ? 'Sempre' : rec.value, months: Number(meses.value), card: $('entry-credit-card').checked, variavel: muda.checked }) });
     if (r.ok) return void (location = '/lancamentos?mes=' + $('entry-date').value.slice(0, 7));
     const erro = r.status === 401 ? 'Sua sessão expirou. Entre novamente.' : (await r.json()).error;
     alert(erro === 'Dados inválidos.' ? 'Não salvou: preencha valor, descrição, categoria e data.' : erro);

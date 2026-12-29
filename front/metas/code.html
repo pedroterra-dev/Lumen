@@ -307,11 +307,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <input id="goal-deposited" type="number" step="0.01" min="0" value="0" required placeholder="18500.00" class="w-full rounded-md bg-surface-container border border-outline-variant px-3 py-2.5 font-mono text-mono-md text-on-surface placeholder:text-outline tabular-nums focus:border-primary focus:ring-0">
               </div>
 
+              <div class="flex flex-col gap-1.5">
+                <label for="goal-deadline" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Quero até (opcional)</label>
+                <input id="goal-deadline" type="month" class="w-full rounded-md bg-surface-container border border-outline-variant px-3 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-0">
+              </div>
+
               <!-- Live Remaining Preview -->
               <div class="bg-surface-container border border-outline-variant rounded-md p-3 flex items-center justify-between">
                 <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Falta para bater a meta</span>
                 <span id="form-remaining-preview" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">R$ 0,00</span>
               </div>
+              <p id="form-pace" class="font-body text-body-sm text-primary"></p>
 
               <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-primary-container hover:text-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
