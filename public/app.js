@@ -148,6 +148,11 @@ if ($('entry-form')) {
     $('preview-total').textContent = brl(balance(inMonth) + d);
     $('amount-prefix').textContent = type === 'income' ? '+ R$' : '- R$';
     $('preview-badge-text').textContent = { income: 'Entrada', expense: 'Gasto pago', payable: 'A pagar' }[type];
+    // verde para entrada (ou saldo positivo), vermelho para gasto (ou saldo negativo)
+    const pintar = (id, verde, classes) => { for (const cor of ['income', 'expense']) for (const c of classes(cor)) $(id).classList.toggle(c, verde === (cor === 'income')); };
+    pintar('preview-badge', type === 'income', cor => [`bg-${cor}-container`, `text-on-${cor}-container`]);
+    for (const id of ['amount-prefix', 'preview-delta']) pintar(id, type === 'income', cor => [`text-${cor}`]);
+    pintar('preview-total', balance(inMonth) + d >= 0, cor => [`text-${cor}`]);
     // entrada não vai para o cartão
     const cartao = $('entry-credit-card');
     cartao.disabled = type === 'income';
@@ -160,7 +165,14 @@ if ($('entry-form')) {
     aviso.hidden = !parcelado;
     aviso.textContent = `${n} parcelas de ${brl(num())} = total de ${brl(Math.round(num() * 100) * n / 100)}`;
   };
-  all('[data-type]').forEach(b => b.onclick = () => { type = b.dataset.type; all('[data-type]').forEach(x => { x.setAttribute('aria-checked', x === b); x.style.outline = x === b ? '2px solid' : 'none'; }); listarCategorias(); mostrarVariavel(); preview(); });
+  // só o tipo escolhido fica colorido: verde para entrada, vermelho para gasto
+  const pintarTipo = (b, ativo) => {
+    b.setAttribute('aria-checked', ativo);
+    const cor = b.dataset.type === 'income' ? 'income' : 'expense';
+    for (const c of [`bg-${cor}-container`, `text-on-${cor}-container`, `border-${cor}`]) b.classList.toggle(c, ativo);
+    for (const c of ['bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant', 'hover:text-on-surface']) b.classList.toggle(c, !ativo);
+  };
+  all('[data-type]').forEach(b => b.onclick = () => { type = b.dataset.type; all('[data-type]').forEach(x => { pintarTipo(x, x === b); }); listarCategorias(); mostrarVariavel(); preview(); });
   $('entry-amount').value = $('entry-title').value = '';
   const dataHoje = () => $('entry-date').value = new Date().toLocaleDateString('sv');
   dataHoje();
