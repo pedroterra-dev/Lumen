@@ -1,0 +1,779 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relatórios e Gráficos de Despesas — Lumen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#34D399',
+        'on-primary': '#022C22',
+        'primary-container': '#10B981',
+        'on-primary-container': '#022C22',
+        'secondary': '#86EFAC',
+        'on-secondary': '#052E16',
+        'secondary-container': '#14532D',
+        'on-secondary-container': '#BBF7D0',
+        'tertiary': '#FCA5A5',
+        'on-tertiary': '#450A0A',
+        'error': '#FF6B74',
+        'on-error': '#450A0A',
+        'error-container': '#7F1D29',
+        'on-error-container': '#FFE4E6',
+        'income': '#22C55E',
+        'on-income': '#052E16',
+        'income-container': '#052E16',
+        'on-income-container': '#4ADE80',
+        'expense': '#FF5A65',
+        'on-expense': '#450A0A',
+        'expense-container': '#4C0519',
+        'on-expense-container': '#FDA4AF',
+        'background': '#090A0C',
+        'on-background': '#F1F5F9',
+        'surface': '#090A0C',
+        'surface-dim': '#050607',
+        'surface-bright': '#2C313A',
+        'surface-container-lowest': '#050607',
+        'surface-container-low': '#101215',
+        'surface-container': '#16191D',
+        'surface-container-high': '#1E2228',
+        'surface-container-highest': '#262A30',
+        'on-surface': '#F1F5F9',
+        'on-surface-variant': '#9CA3AF',
+        'outline': '#525866',
+        'outline-variant': '#23272F',
+        'inverse-surface': '#F1F5F9',
+        'inverse-on-surface': '#16191D',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Ubuntu"', 'sans-serif'],
+        'label': ['"Ubuntu"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- App Shell Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg lg:px-page-margin h-20 flex items-center justify-between gap-gutter-lg">
+        <a href="../dashboard/Painel.html" class="inline-flex items-center gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-sm">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect width="28" height="28" rx="8" fill="#1A1C1E" stroke="#2F3133"></rect>
+            <path d="M8 18L12.5 11.5L16 15L20 9.5" stroke="#4AE176" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+            <circle cx="20" cy="9.5" r="2" fill="#4AE176"></circle>
+          </svg>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tracking-tight">Lumen</span>
+        </a>
+
+        <nav aria-label="Navegação do aplicativo" class="hidden md:flex items-center gap-gutter-lg">
+          <a href="../dashboard/Painel.html" class="px-3 py-1.5 rounded-md font-body text-body-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="body-md">Início</span>
+          </a>
+          <a href="../lancamentos/Lancamentos.html" class="px-3 py-1.5 rounded-md font-body text-body-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="body-md">Lançamentos</span>
+          </a>
+          <a href="Relatorios.html" aria-current="page" class="px-3 py-1.5 rounded-md bg-surface-container-high font-label text-label-lg text-on-surface">
+            <span data-design-text-token="label-lg">Relatórios</span>
+          </a>
+          <a href="../metas/Metas.html" class="px-3 py-1.5 rounded-md font-body text-body-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="body-md">Metas</span>
+          </a>
+          <a href="../contas-a-pagar/ContasAPagar.html" class="px-3 py-1.5 rounded-md font-body text-body-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="body-md">Contas a pagar</span>
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../perfil/Perfil.html" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-surface-container-low border border-outline-variant hover:border-outline font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">account_circle</span>
+            <span data-design-text-token="label-lg" class="hidden sm:inline">Perfil</span>
+          </a>
+          <!-- COMPONENT: button-with-icon -->
+          <a href="../adicionar-lancamento/AdicionarLancamento.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-md bg-primary text-on-primary font-label text-label-lg whitespace-nowrap shrink-0 transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add_circle</span>
+            <span data-design-text-token="label-lg">Novo lançamento</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="relatorios" class="flex-1 py-gutter-xl lg:py-12">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg lg:px-page-margin flex flex-col gap-gutter-xl">
+
+        <!-- Page Header & Period Filter -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Análise de despesas e fluxo</span>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
+              Relatórios e gráficos de despesas
+            </h1>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm self-start md:self-auto">
+            <input id="report-month-picker" type="month" value="2026-12" aria-label="Escolher mês específico" class="px-3 py-1.5 rounded-md bg-surface-container-low border border-outline-variant font-mono text-mono-md text-on-surface focus:border-primary focus:ring-0">
+            <div class="inline-flex items-center p-1 rounded-md bg-surface-container-low border border-outline-variant" role="tablist" aria-label="Período do relatório">
+              <button type="button" role="tab" aria-selected="true" data-period="dec" class="period-tab px-3 py-1.5 rounded-sm font-label text-label-sm bg-surface-container-high text-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-sm">Dezembro 2026</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-period="q4" class="period-tab px-3 py-1.5 rounded-sm font-label text-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-sm">Últimos 3 meses</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-period="year" class="period-tab px-3 py-1.5 rounded-sm font-label text-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-sm">Ano 2026</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 KPI Summary Cards -->
+        <section id="resumo" aria-label="Indicadores de despesas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-sm p-gutter-lg rounded-lg bg-surface-container-low border border-outline-variant">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Total de despesas</span>
+              <span class="material-symbols-outlined text-title-lg text-expense" aria-hidden="true">trending_down</span>
+            </div>
+            <span id="kpi-total-expense" data-design-text-token="mono-lg" class="font-mono text-mono-lg text-expense tabular-nums">- R$ 4.607,50</span>
+            <p id="kpi-total-sub" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">3 categorias no período</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-sm p-gutter-lg rounded-lg bg-surface-container-low border border-outline-variant">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Já pago</span>
+              <span class="material-symbols-outlined text-title-lg text-on-surface-variant" aria-hidden="true">check_circle</span>
+            </div>
+            <span id="kpi-paid" data-design-text-token="mono-lg" class="font-mono text-mono-lg text-expense tabular-nums">- R$ 956,50</span>
+            <p id="kpi-paid-sub" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">20,8% do total previsto</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-sm p-gutter-lg rounded-lg bg-surface-container-low border border-outline-variant">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Contas a pagar</span>
+              <!-- COMPONENT: badge-error -->
+              <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-expense-container text-on-expense-container font-label text-label-sm tabular-nums">
+                <span data-design-text-token="label-sm">3 pendentes</span>
+              </span>
+            </div>
+            <span id="kpi-payable" data-design-text-token="mono-lg" class="font-mono text-mono-lg text-expense tabular-nums">- R$ 3.651,00</span>
+            <p id="kpi-payable-sub" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Vencimentos até 30 Dez</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-sm p-gutter-lg rounded-lg bg-surface-container-low border border-outline-variant">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Saldo positivo retido</span>
+              <!-- COMPONENT: badge-success -->
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-income-container text-on-income-container font-label text-label-sm tabular-nums">
+                <span data-design-text-token="label-sm">59,8%</span>
+              </span>
+            </div>
+            <span id="kpi-saved" data-design-text-token="mono-lg" class="font-mono text-mono-lg text-income tabular-nums">+ R$ 6.842,50</span>
+            <p id="kpi-saved-sub" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Sobre R$ 11.450,00 de renda</p>
+          </article>
+        </section>
+
+        <!-- Primary Charts Row -->
+        <section aria-label="Gráficos de despesas" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Donut Chart: Despesas por Categoria -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lg:col-span-7 h-full flex flex-col justify-between gap-gutter-lg p-gutter-xl rounded-lg bg-surface-container-low border border-outline-variant">
+            <header class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                Despesas por categoria
+              </h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+                Proporção entre moradia, fatura do cartão e alimentação no período selecionado.
+              </p>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-lg items-center rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-lg">
+              <!-- SVG Pie Chart (Pizza) -->
+              <div class="sm:col-span-5 flex flex-col items-center justify-center gap-gutter-sm">
+                <svg id="category-pie-svg" viewBox="0 0 200 200" class="w-48 h-48" role="img" aria-label="Gráfico de pizza de despesas por categoria">
+                  <!-- Moradia: 51% -->
+                  <path d="M 100 100 L 100 12 A 88 88 0 1 1 94.47 187.83 Z" fill="#FF5A65" stroke="#050607" stroke-width="2"></path>
+                  <!-- Cartão de crédito: 31% -->
+                  <path d="M 100 100 L 94.47 187.83 A 88 88 0 0 1 20.38 62.53 Z" fill="#F59E0B" stroke="#050607" stroke-width="2"></path>
+                  <!-- Alimentação: 18% -->
+                  <path d="M 100 100 L 20.38 62.53 A 88 88 0 0 1 100 12 Z" fill="#60A5FA" stroke="#050607" stroke-width="2"></path>
+                </svg>
+                <div class="flex items-center gap-1.5">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Total no período:</span>
+                  <span id="donut-total" data-design-text-token="mono-md" class="font-mono text-mono-md text-expense tabular-nums">R$ 4.607,50</span>
+                </div>
+              </div>
+
+              <!-- Category Breakdown Bars -->
+              <div id="category-pie-legend" class="sm:col-span-7 flex flex-col gap-gutter-md">
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span class="inline-flex items-center gap-2 font-body text-body-md text-on-surface">
+                      <span class="w-2.5 h-2.5 rounded-full" style="background-color: #FF5A65"></span>
+                      <span data-design-text-token="body-md">Moradia</span>
+                    </span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-expense tabular-nums">- R$ 2.350,00 (51%)</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+                    <div class="h-full rounded-full" style="width: 51%; background-color: #FF5A65"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span class="inline-flex items-center gap-2 font-body text-body-md text-on-surface">
+                      <span class="w-2.5 h-2.5 rounded-full" style="background-color: #F59E0B"></span>
+                      <span data-design-text-token="body-md">Cartão de crédito</span>
+                    </span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-expense tabular-nums">- R$ 1.420,80 (31%)</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+                    <div class="h-full rounded-full" style="width: 31%; background-color: #F59E0B"></div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span class="inline-flex items-center gap-2 font-body text-body-md text-on-surface">
+                      <span class="w-2.5 h-2.5 rounded-full" style="background-color: #60A5FA"></span>
+                      <span data-design-text-token="body-md">Alimentação</span>
+                    </span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-expense tabular-nums">- R$ 836,70 (18%)</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+                    <div class="h-full rounded-full" style="width: 18%; background-color: #60A5FA"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 6-Month Bar Chart: Entradas vs Gastos -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lg:col-span-5 h-full flex flex-col justify-between gap-gutter-lg p-gutter-xl rounded-lg bg-surface-container-low border border-outline-variant">
+            <header class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                Evolução mensal
+              </h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+                Comparação direta entre entradas em verde e gastos em vermelho.
+              </p>
+            </header>
+
+            <div class="rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Jul — Dez 2026</span>
+                <div class="flex items-center gap-gutter-md">
+                  <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant">
+                    <span class="w-2.5 h-2.5 rounded-full bg-income"></span>
+                    <span data-design-text-token="label-sm">Entradas</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant">
+                    <span class="w-2.5 h-2.5 rounded-full bg-expense"></span>
+                    <span data-design-text-token="label-sm">Gastos</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-6 gap-gutter-sm items-end h-40 pt-gutter-md">
+                <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+                  <div class="w-full flex items-end justify-center gap-1 h-28">
+                    <div class="w-2.5 rounded-t-sm bg-income h-[68%]"></div>
+                    <div class="w-2.5 rounded-t-sm bg-expense h-[48%]"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Jul</span>
+                </div>
+                <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+                  <div class="w-full flex items-end justify-center gap-1 h-28">
+                    <div class="w-2.5 rounded-t-sm bg-income h-[74%]"></div>
+                    <div class="w-2.5 rounded-t-sm bg-expense h-[52%]"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Ago</span>
+                </div>
+                <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+                  <div class="w-full flex items-end justify-center gap-1 h-28">
+                    <div class="w-2.5 rounded-t-sm bg-income h-[64%]"></div>
+                    <div class="w-2.5 rounded-t-sm bg-expense h-[60%]"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Set</span>
+                </div>
+                <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+                  <div class="w-full flex items-end justify-center gap-1 h-28">
+                    <div class="w-2.5 rounded-t-sm bg-income h-[82%]"></div>
+                    <div class="w-2.5 rounded-t-sm bg-expense h-[44%]"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Out</span>
+                </div>
+                <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+                  <div class="w-full flex items-end justify-center gap-1 h-28">
+                    <div class="w-2.5 rounded-t-sm bg-income h-[78%]"></div>
+                    <div class="w-2.5 rounded-t-sm bg-expense h-[49%]"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Nov</span>
+                </div>
+                <div class="flex flex-col items-center gap-gutter-xs h-full justify-end">
+                  <div class="w-full flex items-end justify-center gap-1 h-28">
+                    <div class="w-2.5 rounded-t-sm bg-income h-[96%]"></div>
+                    <div class="w-2.5 rounded-t-sm bg-expense h-[40%]"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Dez</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Bottom Row: Fixos vs Variáveis + Detailed Expense Table -->
+        <section id="maiores-despesas" aria-label="Detalhamento de despesas" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <!-- Fixos vs Variáveis -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lg:col-span-5 h-full flex flex-col justify-between gap-gutter-lg p-gutter-xl rounded-lg bg-surface-container-low border border-outline-variant">
+            <header class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+                Fixos vs. variáveis
+              </h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+                Equilíbrio entre compromissos recorrentes e consumo do mês.
+              </p>
+            </header>
+
+            <div class="flex flex-col gap-gutter-md">
+              <div class="p-gutter-md rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Compromissos fixos</span>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-expense tabular-nums">- R$ 2.350,00</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden">
+                  <div class="h-full bg-expense rounded-full w-[51%]"></div>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">51% do total • Aluguel mensal</span>
+              </div>
+
+              <div class="p-gutter-md rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Gastos variáveis</span>
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md text-expense tabular-nums">- R$ 2.257,50</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden">
+                  <div class="h-full bg-error rounded-full w-[49%]"></div>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">49% do total • Cartão e alimentação</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Detailed Expense Table -->
+          <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+            <!-- COMPONENT: table-standard -->
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full h-full rounded-lg bg-surface-container-low border border-outline-variant overflow-x-auto">
+              <div class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Detalhamento de gastos e contas a pagar</h2>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">5 itens</span>
+              </div>
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-outline-variant bg-surface-container">
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-variant">
+                      <span data-design-text-token="label-sm">Despesa</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-variant">
+                      <span data-design-text-token="label-sm">Situação</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-variant">
+                      <span data-design-text-token="label-sm">Vencimento</span>
+                    </th>
+                    <th scope="col" class="px-gutter-md py-3 font-label text-label-sm text-on-surface-variant text-right">
+                      <span data-design-text-token="label-sm">Valor</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                  <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                    <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface">
+                      <span data-design-text-token="body-md">Aluguel apartamento</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-expense-container text-on-expense-container font-label text-label-sm">
+                        <span data-design-text-token="label-sm">A pagar</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 font-body text-body-sm text-on-surface-variant tabular-nums">
+                      <span data-design-text-token="body-sm">28 Dez</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 font-mono text-mono-md text-expense text-right tabular-nums">
+                      <span data-design-text-token="mono-md">- R$ 2.350,00</span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                    <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface">
+                      <span data-design-text-token="body-md">Fatura cartão principal</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-expense-container text-on-expense-container font-label text-label-sm">
+                        <span data-design-text-token="label-sm">A pagar</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 font-body text-body-sm text-on-surface-variant tabular-nums">
+                      <span data-design-text-token="body-sm">30 Dez</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 font-mono text-mono-md text-expense text-right tabular-nums">
+                      <span data-design-text-token="mono-md">- R$ 912,00</span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                    <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface">
+                      <span data-design-text-token="body-md">Parcela Notebook (4/10)</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-expense-container text-on-expense-container font-label text-label-sm">
+                        <span data-design-text-token="label-sm">A pagar</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 font-body text-body-sm text-on-surface-variant tabular-nums">
+                      <span data-design-text-token="body-sm">29 Dez</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 font-mono text-mono-md text-expense text-right tabular-nums">
+                      <span data-design-text-token="mono-md">- R$ 389,00</span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                    <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface">
+                      <span data-design-text-token="body-md">Mercado da semana</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">
+                        <span data-design-text-token="label-sm">Pago</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 font-body text-body-sm text-on-surface-variant tabular-nums">
+                      <span data-design-text-token="body-sm">19 Dez</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 font-mono text-mono-md text-expense text-right tabular-nums">
+                      <span data-design-text-token="mono-md">- R$ 836,70</span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-container transition-colors duration-state-change">
+                    <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface">
+                      <span data-design-text-token="body-md">Assinaturas Digitais</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">
+                        <span data-design-text-token="label-sm">Pago</span>
+                      </span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 font-body text-body-sm text-on-surface-variant tabular-nums">
+                      <span data-design-text-token="body-sm">15 Dez</span>
+                    </td>
+                    <td class="px-gutter-md py-3.5 font-mono text-mono-md text-expense text-right tabular-nums">
+                      <span data-design-text-token="mono-md">- R$ 119,80</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-outline-variant py-gutter-xl">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg lg:px-page-margin flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span data-design-text-token="title-md" class="font-body text-title-md text-on-surface">Lumen</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">• Relatórios e despesas</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+          © 2026 Lumen. Todos os direitos reservados.
+        </p>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const DEFAULT_COLORS = ['#FF5A65', '#F59E0B', '#60A5FA', '#34D399', '#A78BFA', '#F472B6'];
+
+      function formatBRL(val) {
+        return Number(val || 0).toLocaleString('pt-BR', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function polarToCartesian(cx, cy, r, angleDeg) {
+        const rad = ((angleDeg - 90) * Math.PI) / 180;
+        return {
+          x: cx + r * Math.cos(rad),
+          y: cy + r * Math.sin(rad)
+        };
+      }
+
+      function renderCategoryPie(categories) {
+        const svg = document.getElementById('category-pie-svg');
+        const legend = document.getElementById('category-pie-legend');
+        const totalEl = document.getElementById('donut-total');
+        if (!svg || !legend) return;
+
+        const clean = (Array.isArray(categories) ? categories : [])
+          .map((item, idx) => ({
+            name: String(item.name || item.categoria || 'Outros'),
+            value: Math.max(0, Number(item.value ?? item.valor ?? 0) || 0),
+            color: item.color || item.cor || DEFAULT_COLORS[idx % DEFAULT_COLORS.length]
+          }))
+          .filter((item) => item.value > 0);
+
+        const total = clean.reduce((acc, item) => acc + item.value, 0);
+        if (totalEl) totalEl.textContent = 'R$ ' + formatBRL(total);
+
+        svg.innerHTML = '';
+        legend.innerHTML = '';
+
+        if (total <= 0) {
+          const emptyCircle = document.createElementNS(SVG_NS, 'circle');
+          emptyCircle.setAttribute('cx', '100');
+          emptyCircle.setAttribute('cy', '100');
+          emptyCircle.setAttribute('r', '88');
+          emptyCircle.setAttribute('fill', '#16191D');
+          emptyCircle.setAttribute('stroke', '#23272F');
+          emptyCircle.setAttribute('stroke-width', '2');
+          svg.appendChild(emptyCircle);
+
+          const p = document.createElement('p');
+          p.className = 'font-body text-body-sm text-on-surface-variant';
+          p.setAttribute('data-design-text-token', 'body-sm');
+          p.textContent = 'Nenhuma despesa registrada no período selecionado.';
+          legend.appendChild(p);
+          return;
+        }
+
+        if (clean.length === 1) {
+          const fullCircle = document.createElementNS(SVG_NS, 'circle');
+          fullCircle.setAttribute('cx', '100');
+          fullCircle.setAttribute('cy', '100');
+          fullCircle.setAttribute('r', '88');
+          fullCircle.setAttribute('fill', clean[0].color);
+          fullCircle.setAttribute('stroke', '#050607');
+          fullCircle.setAttribute('stroke-width', '2');
+          const title = document.createElementNS(SVG_NS, 'title');
+          title.textContent = clean[0].name + ': 100%';
+          fullCircle.appendChild(title);
+          svg.appendChild(fullCircle);
+        } else {
+          let currentAngle = 0;
+          clean.forEach((item) => {
+            const sliceAngle = (item.value / total) * 360;
+            const startAngle = currentAngle;
+            const endAngle = currentAngle + sliceAngle;
+            currentAngle = endAngle;
+
+            const start = polarToCartesian(100, 100, 88, startAngle);
+            const end = polarToCartesian(100, 100, 88, endAngle);
+            const largeArcFlag = sliceAngle > 180 ? 1 : 0;
+
+            const d = [
+              'M', 100, 100,
+              'L', start.x.toFixed(2), start.y.toFixed(2),
+              'A', 88, 88, 0, largeArcFlag, 1, end.x.toFixed(2), end.y.toFixed(2),
+              'Z'
+            ].join(' ');
+
+            const path = document.createElementNS(SVG_NS, 'path');
+            path.setAttribute('d', d);
+            path.setAttribute('fill', item.color);
+            path.setAttribute('stroke', '#050607');
+            path.setAttribute('stroke-width', '2');
+            const pct = Math.round((item.value / total) * 100);
+            const title = document.createElementNS(SVG_NS, 'title');
+            title.textContent = item.name + ': ' + pct + '%';
+            path.appendChild(title);
+            svg.appendChild(path);
+          });
+        }
+
+        clean.forEach((item) => {
+          const pct = Math.round((item.value / total) * 100);
+          const row = document.createElement('div');
+          row.className = 'flex flex-col gap-1.5';
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="inline-flex items-center gap-2 font-body text-body-md text-on-surface">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${item.color}"></span>
+                <span data-design-text-token="body-md"></span>
+              </span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-expense tabular-nums">- R$ ${formatBRL(item.value)} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+              <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${item.color}"></div>
+            </div>`;
+          row.querySelector('[data-design-text-token="body-md"]').textContent = item.name;
+          legend.appendChild(row);
+        });
+      }
+
+      window.LumenPieChart = { render: renderCategoryPie };
+
+      const data = {
+        dec: {
+          totalExpense: '- R$ 4.607,50',
+          totalSub: '3 categorias no período',
+          paid: '- R$ 836,70',
+          paidSub: '18,2% do total previsto',
+          payable: '- R$ 3.770,80',
+          payableSub: 'Vencimentos até 30 Dez',
+          saved: '+ R$ 6.842,50',
+          savedSub: 'Sobre R$ 11.450,00 de renda',
+          categories: [
+            { name: 'Moradia', value: 2350.0, color: '#FF5A65' },
+            { name: 'Cartão de crédito', value: 1420.8, color: '#F59E0B' },
+            { name: 'Alimentação', value: 836.7, color: '#60A5FA' }
+          ]
+        },
+        q4: {
+          totalExpense: '- R$ 14.280,90',
+          totalSub: 'Média de R$ 4.760,30 / mês',
+          paid: '- R$ 10.510,10',
+          paidSub: '73,6% já liquidado',
+          payable: '- R$ 3.770,80',
+          payableSub: '2 faturas em aberto',
+          saved: '+ R$ 17.920,00',
+          savedSub: 'Sobre R$ 32.200,90 de renda',
+          categories: [
+            { name: 'Moradia', value: 7050.0, color: '#FF5A65' },
+            { name: 'Cartão de crédito', value: 4480.4, color: '#F59E0B' },
+            { name: 'Alimentação', value: 2750.5, color: '#60A5FA' }
+          ]
+        },
+        year: {
+          totalExpense: '- R$ 58.420,00',
+          totalSub: '12 meses consolidados',
+          paid: '- R$ 54.649,20',
+          paidSub: '93,5% já liquidado',
+          payable: '- R$ 3.770,80',
+          payableSub: 'Saldo restante de Dezembro',
+          saved: '+ R$ 71.180,00',
+          savedSub: 'Sobre R$ 129.600,00 de renda',
+          categories: [
+            { name: 'Moradia', value: 28200.0, color: '#FF5A65' },
+            { name: 'Cartão de crédito', value: 18420.0, color: '#F59E0B' },
+            { name: 'Alimentação', value: 11800.0, color: '#60A5FA' }
+          ]
+        }
+      };
+
+      const tabs = document.querySelectorAll('.period-tab');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const period = tab.getAttribute('data-period');
+          const d = data[period];
+          if (!d) return;
+
+          tabs.forEach(function (t) {
+            const active = t === tab;
+            t.setAttribute('aria-selected', String(active));
+            t.classList.toggle('bg-surface-container-high', active);
+            t.classList.toggle('text-on-surface', active);
+            t.classList.toggle('text-on-surface-variant', !active);
+          });
+
+          document.getElementById('kpi-total-expense').textContent = d.totalExpense;
+          document.getElementById('kpi-total-sub').textContent = d.totalSub;
+          document.getElementById('kpi-paid').textContent = d.paid;
+          document.getElementById('kpi-paid-sub').textContent = d.paidSub;
+          document.getElementById('kpi-payable').textContent = d.payable;
+          document.getElementById('kpi-payable-sub').textContent = d.payableSub;
+          document.getElementById('kpi-saved').textContent = d.saved;
+          document.getElementById('kpi-saved-sub').textContent = d.savedSub;
+          renderCategoryPie(d.categories);
+        });
+      });
+
+      const pieSvg = document.getElementById('category-pie-svg');
+      if (pieSvg && pieSvg.dataset.categories) {
+        try {
+          renderCategoryPie(JSON.parse(pieSvg.dataset.categories));
+        } catch (_) {
+          renderCategoryPie(data.dec.categories);
+        }
+      } else {
+        renderCategoryPie(data.dec.categories);
+      }
+    })();
+  </script>
+
+
+<script src="/app.js"></script>
+</body></html>

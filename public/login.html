@@ -1,0 +1,631 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login e Criar Conta — Lumen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#34D399',
+        'on-primary': '#022C22',
+        'primary-container': '#10B981',
+        'on-primary-container': '#022C22',
+        'secondary': '#86EFAC',
+        'on-secondary': '#052E16',
+        'secondary-container': '#14532D',
+        'on-secondary-container': '#BBF7D0',
+        'tertiary': '#FCA5A5',
+        'on-tertiary': '#450A0A',
+        'error': '#FF6B74',
+        'on-error': '#450A0A',
+        'error-container': '#7F1D29',
+        'on-error-container': '#FFE4E6',
+        'income': '#22C55E',
+        'on-income': '#052E16',
+        'income-container': '#052E16',
+        'on-income-container': '#4ADE80',
+        'expense': '#FF5A65',
+        'on-expense': '#450A0A',
+        'expense-container': '#4C0519',
+        'on-expense-container': '#FDA4AF',
+        'background': '#090A0C',
+        'on-background': '#F1F5F9',
+        'surface': '#090A0C',
+        'surface-dim': '#050607',
+        'surface-bright': '#2C313A',
+        'surface-container-lowest': '#050607',
+        'surface-container-low': '#101215',
+        'surface-container': '#16191D',
+        'surface-container-high': '#1E2228',
+        'surface-container-highest': '#262A30',
+        'on-surface': '#F1F5F9',
+        'on-surface-variant': '#9CA3AF',
+        'outline': '#525866',
+        'outline-variant': '#23272F',
+        'inverse-surface': '#F1F5F9',
+        'inverse-on-surface': '#16191D',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Ubuntu"', 'sans-serif'],
+        'label': ['"Ubuntu"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes floatCardSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes floatCardAlt {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(10px); }
+    }
+
+    .lumen-light-backdrop {
+      --lumen-mx: 50%;
+      --lumen-my: 48%;
+      background-color: #050607;
+      background-image:
+        radial-gradient(ellipse 65% 48% at 50% 45%, rgba(52, 211, 153, 0.09) 0%, rgba(56, 189, 248, 0.03) 48%, transparent 76%);
+    }
+    .lumen-light-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image:
+        radial-gradient(380px circle at var(--lumen-mx) var(--lumen-my), rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.45) 48%, transparent 82%),
+        radial-gradient(520px circle at 50% 48%, rgba(0, 0, 0, 0.35) 0%, transparent 75%);
+      -webkit-mask-image:
+        radial-gradient(380px circle at var(--lumen-mx) var(--lumen-my), rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.45) 48%, transparent 82%),
+        radial-gradient(520px circle at 50% 48%, rgba(0, 0, 0, 0.35) 0%, transparent 75%);
+    }
+    .lumen-light-dots {
+      background-image: radial-gradient(circle, rgba(52, 211, 153, 0.34) 1px, transparent 1px);
+      background-size: 28px 28px;
+      background-position: 14px 14px;
+      mask-image:
+        radial-gradient(320px circle at var(--lumen-mx) var(--lumen-my), rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.4) 45%, transparent 80%),
+        radial-gradient(440px circle at 50% 48%, rgba(0, 0, 0, 0.25) 0%, transparent 75%);
+      -webkit-mask-image:
+        radial-gradient(320px circle at var(--lumen-mx) var(--lumen-my), rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.4) 45%, transparent 80%),
+        radial-gradient(440px circle at 50% 48%, rgba(0, 0, 0, 0.25) 0%, transparent 75%);
+    }
+    .lumen-light-spotlight {
+      background: radial-gradient(
+        380px circle at var(--lumen-mx) var(--lumen-my),
+        rgba(52, 211, 153, 0.14) 0%,
+        rgba(56, 189, 248, 0.05) 44%,
+        transparent 76%
+      );
+    }
+    .auth-float-1 { animation: floatCardSlow 7s ease-in-out infinite; }
+    .auth-float-2 { animation: floatCardAlt 8.5s ease-in-out infinite; }
+    .auth-float-3 { animation: floatCardSlow 9.5s ease-in-out infinite 1.2s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .auth-float-1, .auth-float-2, .auth-float-3 {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="relative min-h-[1024px] flex flex-col bg-surface-dim overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Grid & Dot Matrix with Interactive Light Mask -->
+    <div id="lumen-light-backdrop" aria-hidden="true" class="lumen-light-backdrop pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      <div class="lumen-light-grid absolute inset-0"></div>
+      <div class="lumen-light-dots absolute inset-0"></div>
+      <canvas id="lumen-particles-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+      <div class="lumen-light-spotlight absolute inset-0"></div>
+      <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_42%,rgba(5,6,7,0.84)_100%)]"></div>
+
+      <!-- Floating Telemetry Pills (Desktop, subtle) -->
+      <div class="auth-float-1 hidden lg:flex items-center gap-3 absolute top-32 left-12 px-3.5 py-2.5 rounded-lg bg-surface-container-low/50 backdrop-blur-md border border-outline-variant/45 opacity-60 hover:opacity-95 transition-opacity duration-300">
+        <span class="w-2 h-2 rounded-full bg-income/85"></span>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-on-surface-variant">Entradas do mês</span>
+          <span class="font-mono text-mono-md text-income tabular-nums">+ R$ 11.450,00</span>
+        </div>
+      </div>
+
+      <div class="auth-float-2 hidden lg:flex items-center gap-3 absolute bottom-28 left-16 px-3.5 py-2.5 rounded-lg bg-surface-container-low/50 backdrop-blur-md border border-outline-variant/45 opacity-60 hover:opacity-95 transition-opacity duration-300">
+        <span class="w-2 h-2 rounded-full bg-primary/85"></span>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-on-surface-variant">Reserva de emergência</span>
+          <span class="font-mono text-mono-md text-on-surface tabular-nums">5,3 meses cobertos</span>
+        </div>
+      </div>
+
+      <div class="auth-float-3 hidden lg:flex items-center gap-3 absolute top-40 right-14 px-3.5 py-2.5 rounded-lg bg-surface-container-low/50 backdrop-blur-md border border-outline-variant/45 opacity-60 hover:opacity-95 transition-opacity duration-300">
+        <span class="w-2 h-2 rounded-full bg-expense/85"></span>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-on-surface-variant">Contas a pagar</span>
+          <span class="font-mono text-mono-md text-expense tabular-nums">- R$ 3.651,00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Minimal Auth Header -->
+    <header class="relative z-10 w-full max-w-[1200px] mx-auto px-gutter-lg lg:px-page-margin py-gutter-lg flex items-center justify-between gap-gutter-md">
+      <a href="/" class="inline-flex items-center gap-gutter-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Voltar ao início</span>
+      </a>
+
+      <a href="/" class="inline-flex items-center gap-gutter-sm">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="24" height="24" rx="6" fill="#16191D" stroke="#23272F" stroke-width="1.5"></rect>
+          <path d="M8.5 18.5L13.5 9.5L19.5 18.5" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+          <circle cx="19.5" cy="9.5" r="2" fill="#FF5A65"></circle>
+        </svg>
+        <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Lumen</span>
+      </a>
+    </header>
+
+    <!-- Centered Auth Card -->
+    <main class="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-gutter-lg py-gutter-lg sm:py-gutter-xl">
+      <div class="w-full max-w-md flex flex-col gap-gutter-lg">
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full p-gutter-lg sm:p-gutter-xl rounded-lg bg-surface-container-low border border-outline-variant shadow-2xl flex flex-col gap-gutter-lg">
+          <!-- Brand & Heading -->
+          <header class="flex flex-col gap-gutter-xs text-center items-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container border border-outline-variant mb-1">
+              <span class="w-2 h-2 rounded-full bg-income"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Acesso seguro</span>
+            </div>
+            <h1 id="auth-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface text-balance">
+              Acesse sua conta
+            </h1>
+            <p id="auth-subtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+              Controle suas entradas em verde e contas a pagar em vermelho em um só lugar.
+            </p>
+          </header>
+
+          <!-- Mode Switcher (Entrar / Criar conta) -->
+          <div id="auth-tabs" class="grid grid-cols-2 gap-1 p-1 rounded-md bg-surface-container-lowest border border-outline-variant" role="tablist" aria-label="Modo de autenticação">
+            <button type="button" role="tab" aria-selected="true" data-mode="login" class="auth-tab py-2 rounded-sm bg-surface-container-high text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Entrar</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-mode="register" class="auth-tab py-2 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Criar conta</span>
+            </button>
+          </div>
+
+          <!-- Login Form -->
+          <form id="form-login" class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1.5">
+              <label for="login-email" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">E-mail</label>
+              <div class="relative">
+                <span class="material-symbols-outlined text-title-lg text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true">mail</span>
+                <input id="login-email" type="email" required placeholder="seu@email.com" class="w-full pl-11 pr-3.5 py-2.5 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="login-password" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Senha</label>
+                <button type="button" id="btn-forgot" class="font-label text-label-sm text-primary hover:underline">
+                  <span data-design-text-token="label-sm">Esqueci minha senha</span>
+                </button>
+              </div>
+              <div class="relative">
+                <span class="material-symbols-outlined text-title-lg text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true">lock</span>
+                <input id="login-password" type="password" required placeholder="••••••••" class="w-full pl-11 pr-11 py-2.5 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+                <button type="button" data-toggle-pw="login-password" aria-label="Mostrar ou ocultar senha" class="pw-toggle absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full mt-1 inline-flex items-center justify-center gap-2 px-gutter-lg py-3 rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-primary-container hover:text-on-primary-container">
+              <span data-design-text-token="label-lg">Entrar na conta</span>
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_forward</span>
+            </button>
+          </form>
+
+          <!-- Register Form -->
+          <form id="form-register" hidden class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1.5">
+              <label for="reg-name" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Nome completo</label>
+              <div class="relative">
+                <span class="material-symbols-outlined text-title-lg text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true">person</span>
+                <input id="reg-name" type="text" required placeholder="Pedro Henrique" class="w-full pl-11 pr-3.5 py-2.5 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="reg-email" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">E-mail</label>
+              <div class="relative">
+                <span class="material-symbols-outlined text-title-lg text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true">mail</span>
+                <input id="reg-email" type="email" required placeholder="seu@email.com" class="w-full pl-11 pr-3.5 py-2.5 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="reg-password" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Criar senha</label>
+              <div class="relative">
+                <span class="material-symbols-outlined text-title-lg text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true">lock</span>
+                <input id="reg-password" type="password" required placeholder="Mínimo 8 caracteres" class="w-full pl-11 pr-11 py-2.5 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+                <button type="button" data-toggle-pw="reg-password" aria-label="Mostrar ou ocultar senha" class="pw-toggle absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full mt-1 inline-flex items-center justify-center gap-2 px-gutter-lg py-3 rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-primary-container hover:text-on-primary-container">
+              <span data-design-text-token="label-lg">Criar conta gratuita</span>
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person_add</span>
+            </button>
+          </form>
+
+          <!-- Forgot Password Form -->
+          <form id="form-forgot" hidden class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1.5">
+              <label for="forgot-email" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">E-mail cadastrado</label>
+              <div class="relative">
+                <span class="material-symbols-outlined text-title-lg text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true">mail</span>
+                <input id="forgot-email" type="email" required placeholder="seu@email.com" class="w-full pl-11 pr-3.5 py-2.5 rounded-md bg-surface-container-lowest border border-outline-variant font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+              </div>
+            </div>
+
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-gutter-lg py-3 rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-primary-container hover:text-on-primary-container">
+              <span data-design-text-token="label-lg">Enviar link de recuperação</span>
+            </button>
+
+            <button type="button" id="btn-back-login" class="w-full py-2 font-label text-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-sm">Voltar para entrar</span>
+            </button>
+          </form>
+
+          <!-- Error Feedback -->
+          <div id="auth-error" hidden role="alert" class="p-3 rounded-md bg-error-container/35 border border-error/50 text-on-error-container flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-title-lg text-error shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <span id="auth-error-text" data-design-text-token="body-sm" class="font-body text-body-sm">Verifique os dados informados e tente novamente.</span>
+          </div>
+
+          <!-- Status Feedback -->
+          <div id="auth-feedback" hidden role="status" class="p-3 rounded-md bg-income-container border border-income text-on-income-container flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">check_circle</span>
+            <span id="auth-feedback-text" data-design-text-token="body-sm" class="font-body text-body-sm">Acesso confirmado. Redirecionando para o painel...</span>
+          </div>
+
+          <footer class="pt-gutter-sm border-t border-outline-variant text-center">
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+              Seus lançamentos financeiros ficam protegidos em ambiente criptografado.
+            </p>
+          </footer>
+        </article>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('.auth-tab');
+      const tabsBox = document.getElementById('auth-tabs');
+      const formLogin = document.getElementById('form-login');
+      const formRegister = document.getElementById('form-register');
+      const formForgot = document.getElementById('form-forgot');
+      const titleEl = document.getElementById('auth-title');
+      const subEl = document.getElementById('auth-subtitle');
+      const errorEl = document.getElementById('auth-error');
+      const errorText = document.getElementById('auth-error-text');
+      const feedbackEl = document.getElementById('auth-feedback');
+      const feedbackText = document.getElementById('auth-feedback-text');
+
+      [formLogin, formRegister, formForgot].forEach((f) => f.setAttribute('novalidate', ''));
+
+      function clearFeedback() {
+        errorEl.hidden = true;
+        feedbackEl.hidden = true;
+      }
+
+      function setError(message) {
+        feedbackEl.hidden = true;
+        errorText.textContent = message;
+        errorEl.hidden = false;
+      }
+
+      function setSuccess(message) {
+        errorEl.hidden = true;
+        feedbackText.textContent = message;
+        feedbackEl.hidden = false;
+      }
+
+      function setLoading(form, isLoading, loadingLabel) {
+        const btn = form.querySelector('button[type="submit"]');
+        if (!btn) return;
+        const labelEl = btn.querySelector('[data-design-text-token]');
+        const iconEl = btn.querySelector('.material-symbols-outlined');
+        if (isLoading) {
+          if (!btn.dataset.originalLabel && labelEl) btn.dataset.originalLabel = labelEl.textContent;
+          if (!btn.dataset.originalIcon && iconEl) btn.dataset.originalIcon = iconEl.textContent;
+          btn.disabled = true;
+          btn.classList.add('opacity-75', 'cursor-wait');
+          if (labelEl && loadingLabel) labelEl.textContent = loadingLabel;
+          if (iconEl) {
+            iconEl.textContent = 'progress_activity';
+            iconEl.classList.add('animate-spin');
+          }
+        } else {
+          btn.disabled = false;
+          btn.classList.remove('opacity-75', 'cursor-wait');
+          if (labelEl && btn.dataset.originalLabel) labelEl.textContent = btn.dataset.originalLabel;
+          if (iconEl) {
+            iconEl.classList.remove('animate-spin');
+            if (btn.dataset.originalIcon) iconEl.textContent = btn.dataset.originalIcon;
+          }
+        }
+      }
+
+      window.LumenAuth = { setLoading, setError, setSuccess, clearFeedback };
+
+      function setMode(mode) {
+        clearFeedback();
+        formLogin.hidden = mode !== 'login';
+        formRegister.hidden = mode !== 'register';
+        formForgot.hidden = mode !== 'forgot';
+        tabsBox.hidden = mode === 'forgot';
+
+        tabs.forEach((t) => {
+          const active = t.getAttribute('data-mode') === mode;
+          t.setAttribute('aria-selected', String(active));
+          t.className = active
+            ? 'auth-tab py-2 rounded-sm bg-surface-container-high text-on-surface font-label text-label-lg transition-colors duration-state-change'
+            : 'auth-tab py-2 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg transition-colors duration-state-change';
+        });
+
+        if (mode === 'login') {
+          titleEl.textContent = 'Acesse sua conta';
+          subEl.textContent = 'Controle suas entradas em verde e contas a pagar em vermelho em um só lugar.';
+        } else if (mode === 'register') {
+          titleEl.textContent = 'Crie sua conta gratuita';
+          subEl.textContent = 'Comece a organizar receitas, gastos e vencimentos em menos de um minuto.';
+        } else {
+          titleEl.textContent = 'Recuperar senha';
+          subEl.textContent = 'Informe seu e-mail para receber o link de redefinição de senha.';
+        }
+      }
+
+      tabs.forEach((t) => t.addEventListener('click', () => setMode(t.getAttribute('data-mode'))));
+      document.getElementById('btn-forgot').addEventListener('click', () => setMode('forgot'));
+      document.getElementById('btn-back-login').addEventListener('click', () => setMode('login'));
+
+      document.querySelectorAll('.pw-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.getAttribute('data-toggle-pw'));
+          const icon = btn.querySelector('.material-symbols-outlined');
+          const show = input.type === 'password';
+          input.type = show ? 'text' : 'password';
+          icon.textContent = show ? 'visibility_off' : 'visibility';
+        });
+      });
+
+      const isEmailValid = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+
+      async function enviar(e, form, rota, prefixo, aguarde) {
+        e.preventDefault();
+        clearFeedback();
+        const val = (c) => document.getElementById(prefixo + '-' + c).value;
+        const body = { email: val('email'), password: val('password'), name: document.getElementById('reg-name').value };
+        setLoading(form, true, aguarde);
+        try {
+          const r = await fetch('/api/' + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          if (r.ok) { location = '/'; return; }
+          setError((await r.json()).error);
+        } catch { setError('Não foi possível conectar ao servidor.'); }
+        setLoading(form, false);
+      }
+      formLogin.addEventListener('submit', (e) => enviar(e, formLogin, 'login', 'login', 'Entrando...'));
+      formRegister.addEventListener('submit', (e) => enviar(e, formRegister, 'register', 'reg', 'Criando conta...'));
+      formForgot.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearFeedback();
+        setError('A recuperação de senha ainda não está disponível.');
+      });
+
+      const backdrop = document.getElementById('lumen-light-backdrop');
+      const particlesCanvas = document.getElementById('lumen-particles-canvas');
+      if (backdrop && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const getDefaultPos = () => {
+          const rect = backdrop.getBoundingClientRect();
+          return {
+            x: rect.width * 0.5,
+            y: rect.height * 0.48
+          };
+        };
+        let { x: tx, y: ty } = getDefaultPos();
+        let cx = tx;
+        let cy = ty;
+
+        const setTarget = (clientX, clientY) => {
+          const rect = backdrop.getBoundingClientRect();
+          tx = clientX - rect.left;
+          ty = clientY - rect.top;
+        };
+
+        window.addEventListener('pointermove', (e) => {
+          setTarget(e.clientX, e.clientY);
+        }, { passive: true });
+
+        window.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches[0]) {
+            setTarget(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+          if (e.touches && e.touches[0]) {
+            setTarget(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+
+        document.addEventListener('mouseleave', () => {
+          const def = getDefaultPos();
+          tx = def.x;
+          ty = def.y;
+        }, { passive: true });
+
+        const ctx = particlesCanvas ? particlesCanvas.getContext('2d') : null;
+        let width = 0;
+        let height = 0;
+        const particles = [];
+        const palette = [
+          'rgba(52, 211, 153, ',  // Lumen primary emerald
+          'rgba(56, 189, 248, ',  // Lumen cyan accent
+          'rgba(241, 245, 249, '  // Soft starlight
+        ];
+
+        const initParticles = () => {
+          if (!particlesCanvas || !ctx) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const rect = backdrop.getBoundingClientRect();
+          width = rect.width || window.innerWidth;
+          height = rect.height || window.innerHeight;
+          particlesCanvas.width = Math.floor(width * dpr);
+          particlesCanvas.height = Math.floor(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          const count = Math.min(56, Math.max(28, Math.floor((width * height) / 24000)));
+          particles.length = 0;
+          for (let i = 0; i < count; i++) {
+            particles.push({
+              x: Math.random() * width,
+              y: Math.random() * height,
+              vx: (Math.random() - 0.5) * 0.22,
+              vy: -0.08 - Math.random() * 0.24,
+              r: 0.9 + Math.random() * 1.6,
+              baseAlpha: 0.16 + Math.random() * 0.34,
+              phase: Math.random() * Math.PI * 2,
+              speed: 0.012 + Math.random() * 0.018,
+              color: palette[i % palette.length]
+            });
+          }
+        };
+
+        if (particlesCanvas && ctx) {
+          initParticles();
+          window.addEventListener('resize', initParticles, { passive: true });
+        }
+
+        const renderFrame = () => {
+          cx += (tx - cx) * 0.12;
+          cy += (ty - cy) * 0.12;
+          backdrop.style.setProperty('--lumen-mx', cx.toFixed(1) + 'px');
+          backdrop.style.setProperty('--lumen-my', cy.toFixed(1) + 'px');
+
+          if (ctx && width > 0 && height > 0) {
+            ctx.clearRect(0, 0, width, height);
+            for (let i = 0; i < particles.length; i++) {
+              const p = particles[i];
+              p.x += p.vx;
+              p.y += p.vy;
+              p.phase += p.speed;
+
+              if (p.y < -8) p.y = height + 8;
+              if (p.x < -8) p.x = width + 8;
+              if (p.x > width + 8) p.x = -8;
+
+              const dx = p.x - cx;
+              const dy = p.y - cy;
+              const dist = Math.hypot(dx, dy);
+              const proximity = Math.max(0, 1 - dist / 340);
+              const twinkle = 0.65 + 0.35 * Math.sin(p.phase);
+              const alpha = Math.min(0.9, p.baseAlpha * twinkle + proximity * 0.42);
+              const radius = p.r + proximity * 0.85;
+
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+              ctx.fillStyle = p.color + alpha.toFixed(3) + ')';
+              ctx.fill();
+            }
+          }
+
+          requestAnimationFrame(renderFrame);
+        };
+
+        requestAnimationFrame(renderFrame);
+      }
+    })();
+  </script>
+
+
+<script src="/lumen.js"></script>
+</body></html>

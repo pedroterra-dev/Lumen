@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perfil e Configurações — Lumen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#34D399',
+        'on-primary': '#022C22',
+        'primary-container': '#10B981',
+        'on-primary-container': '#022C22',
+        'secondary': '#86EFAC',
+        'on-secondary': '#052E16',
+        'secondary-container': '#14532D',
+        'on-secondary-container': '#BBF7D0',
+        'tertiary': '#FCA5A5',
+        'on-tertiary': '#450A0A',
+        'error': '#FF6B74',
+        'on-error': '#450A0A',
+        'error-container': '#7F1D29',
+        'on-error-container': '#FFE4E6',
+        'income': '#22C55E',
+        'on-income': '#052E16',
+        'income-container': '#052E16',
+        'on-income-container': '#4ADE80',
+        'expense': '#FF5A65',
+        'on-expense': '#450A0A',
+        'expense-container': '#4C0519',
+        'on-expense-container': '#FDA4AF',
+        'background': '#090A0C',
+        'on-background': '#F1F5F9',
+        'surface': '#090A0C',
+        'surface-dim': '#050607',
+        'surface-bright': '#2C313A',
+        'surface-container-lowest': '#050607',
+        'surface-container-low': '#101215',
+        'surface-container': '#16191D',
+        'surface-container-high': '#1E2228',
+        'surface-container-highest': '#262A30',
+        'on-surface': '#F1F5F9',
+        'on-surface-variant': '#9CA3AF',
+        'outline': '#525866',
+        'outline-variant': '#23272F',
+        'inverse-surface': '#F1F5F9',
+        'inverse-on-surface': '#16191D',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Ubuntu"', 'sans-serif'],
+        'label': ['"Ubuntu"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- App Shell Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+      <div class="max-w-[1200px] mx-auto px-gutter-lg lg:px-page-margin h-20 flex items-center justify-between gap-gutter-lg">
+        <a href="../dashboard/Painel.html" class="inline-flex items-center gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-sm">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect width="28" height="28" rx="8" fill="#16191D" stroke="#23272F"></rect>
+            <path d="M8 18L12.5 11.5L16 15L20 9.5" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+            <circle cx="20" cy="9.5" r="2" fill="#FF5A65"></circle>
+          </svg>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tracking-tight">Lumen</span>
+        </a>
+
+        <nav aria-label="Navegação do aplicativo" class="hidden md:flex items-center gap-gutter-md">
+          <a href="../dashboard/Painel.html" class="px-3 py-1.5 rounded-md font-body text-body-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="body-md">Início</span>
+          </a>
+          <a href="../lancamentos/Lancamentos.html" class="px-3 py-1.5 rounded-md font-body text-body-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="body-md">Lançamentos</span>
+          </a>
+          <a href="../relatorios/Relatorios.html" class="px-3 py-1.5 rounded-md font-body text-body-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="body-md">Relatórios</span>
+          </a>
+          <a href="../metas/Metas.html" class="px-3 py-1.5 rounded-md font-body text-body-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="body-md">Metas</span>
+          </a>
+          <a href="../contas-a-pagar/ContasAPagar.html" class="px-3 py-1.5 rounded-md font-body text-body-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="body-md">Contas a pagar</span>
+          </a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm">
+          <a href="Perfil.html" aria-current="page" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-surface-container-high font-label text-label-lg text-on-surface">
+            <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">account_circle</span>
+            <span data-design-text-token="label-lg" class="hidden sm:inline">Perfil</span>
+          </a>
+          <a href="../adicionar-lancamento/AdicionarLancamento.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-3 sm:px-gutter-lg py-2.5 rounded-md bg-primary text-on-primary font-label text-label-lg whitespace-nowrap shrink-0 transition-colors duration-state-change ease-state-change hover:bg-primary-container hover:text-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add_circle</span>
+            <span data-design-text-token="label-lg">Novo lançamento</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 py-gutter-xl lg:py-12">
+      <div class="max-w-[920px] mx-auto px-gutter-lg lg:px-page-margin flex flex-col gap-gutter-xl">
+
+        <!-- Page Heading -->
+        <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-14 h-14 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center">
+              <span data-design-text-token="title-lg" class="font-title text-title-lg text-primary">PH</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Perfil e Conta</h1>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Gerencie seu nome, senha de acesso e datas de fechamento do cartão.</p>
+            </div>
+          </div>
+
+          <a href="../auth/Auth.html" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-surface-container-low border border-outline-variant hover:border-error text-error font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-lg">Sair da conta</span>
+          </a>
+        </section>
+
+        <!-- Cards Grid -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-start">
+
+          <!-- Personal Info -->
+          <form id="profile-form" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Dados pessoais</h2>
+              <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">person</span>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="user-name" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Nome completo</label>
+              <input id="user-name" type="text" value="Pedro Henrique" required class="w-full rounded-md bg-surface-container border border-outline-variant px-3 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus:ring-0">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="user-email" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">E-mail de acesso</label>
+              <input id="user-email" type="email" value="pedro.henrique@email.com" disabled class="w-full rounded-md bg-surface-container-lowest border border-outline-variant px-3 py-2.5 font-body text-body-md text-on-surface-variant cursor-not-allowed">
+            </div>
+
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Salvar nome</span>
+            </button>
+            <span id="profile-saved-msg" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-income">Nome atualizado com sucesso.</span>
+          </form>
+
+          <!-- Credit Card Dates -->
+          <form id="card-dates-form" class="bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Datas do cartão</h2>
+              <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">credit_card</span>
+            </div>
+
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Compras no cartão de crédito são lançadas automaticamente para o vencimento da fatura correspondente.</p>
+
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="flex flex-col gap-1.5">
+                <label for="card-closing" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Dia de fechamento</label>
+                <input id="card-closing" type="number" min="1" max="31" value="21" required class="w-full rounded-md bg-surface-container border border-outline-variant px-3 py-2.5 font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:ring-0">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="card-due" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Dia de vencimento</label>
+                <input id="card-due" type="number" min="1" max="31" value="28" required class="w-full rounded-md bg-surface-container border border-outline-variant px-3 py-2.5 font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:ring-0">
+              </div>
+            </div>
+
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-surface-container-high border border-outline-variant hover:border-primary text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Salvar datas do cartão</span>
+            </button>
+            <span id="card-saved-msg" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-income">Datas da fatura atualizadas.</span>
+          </form>
+
+          <!-- Password Change (Full Width) -->
+          <form id="password-form" class="md:col-span-2 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Trocar senha</h2>
+              <span class="material-symbols-outlined text-title-lg text-on-surface-variant" aria-hidden="true">lock</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <label for="pass-current" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Senha atual</label>
+                <input id="pass-current" type="password" required placeholder="••••••••" class="w-full rounded-md bg-surface-container border border-outline-variant px-3 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="pass-new" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Nova senha</label>
+                <input id="pass-new" type="password" required placeholder="Mínimo 8 caracteres" class="w-full rounded-md bg-surface-container border border-outline-variant px-3 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="pass-confirm" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Confirmar nova senha</label>
+                <input id="pass-confirm" type="password" required placeholder="Repita a nova senha" class="w-full rounded-md bg-surface-container border border-outline-variant px-3 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-0">
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-gutter-md">
+              <span id="pass-saved-msg" hidden data-design-text-token="body-sm" class="font-body text-body-sm text-income">Senha alterada com segurança.</span>
+              <button type="submit" class="ml-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-surface-container-high border border-outline-variant hover:border-primary text-on-surface font-label text-label-lg transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Atualizar senha</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Backup & Restore (Full Width) -->
+          <div class="md:col-span-2 bg-surface-container-low border border-outline-variant rounded-lg p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">cloud_sync</span>
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Backup e restauração</h2>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Exporte uma cópia completa dos seus lançamentos, metas e cartões ou restaure a partir de um arquivo.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <button type="button" onclick="this.querySelector(&#39;span:last-child&#39;).textContent=&#39;Backup gerado!&#39;" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+                <span data-design-text-token="label-sm">Fazer backup</span>
+              </button>
+              <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-surface-container-high border border-outline-variant hover:border-primary text-on-surface font-label text-label-sm cursor-pointer transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload_file</span>
+                <span data-design-text-token="label-sm">Restaurar backup</span>
+                <input type="file" accept=".json" class="hidden">
+              </label>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      document.getElementById('profile-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.getElementById('profile-saved-msg').hidden = false;
+      });
+      document.getElementById('card-dates-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.getElementById('card-saved-msg').hidden = false;
+      });
+      document.getElementById('password-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.getElementById('pass-saved-msg').hidden = false;
+        e.target.reset();
+      });
+    })();
+  </script>
+
+
+<script src="/app.js"></script>
+</body></html>
