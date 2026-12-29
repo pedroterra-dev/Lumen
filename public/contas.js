@@ -10,6 +10,11 @@ const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' 
 const soma = l => l.reduce((a, e) => a + Math.round(e.amount * 100), 0) / 100;
 const el = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 const pendentes = list.filter(e => e.type === 'payable').sort((a, b) => a.date.localeCompare(b.date));
+// mostra as vencidas e as do mês; o mês seguinte entra na última semana ou quando o mês atual já foi todo pago
+const mesQueVem = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)), 1).toLocaleDateString('sv').slice(0, 7);
+const quitado = !pendentes.some(e => e.date.slice(0, 7) <= mes);
+const ate = quitado || dia(7).slice(0, 7) > mes ? mesQueVem : mes;
+const visiveis = pendentes.filter(e => e.date.slice(0, 7) <= ate);
 const marcar = async (itens, type) => {
   for (const e of itens) await fetch('/api/entries/' + e.id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...e, type }) });
   location.reload();
@@ -46,7 +51,7 @@ lista.replaceChildren(...series.map(s => {
 if (!series.length) lista.textContent = 'Nenhuma conta recorrente. Lance com a opção "Todo mês sem data final".';
 
 // resumo
-$('kpi-pending').textContent = brl(soma(pendentes.filter(e => e.date <= dia(30))));
+$('kpi-pending').textContent = brl(soma(visiveis));
 $('kpi-overdue').textContent = brl(soma(pendentes.filter(e => e.date < hoje)));
 $('kpi-7days').textContent = brl(soma(pendentes.filter(e => e.date >= hoje && e.date <= dia(7))));
 const rotulo = [...document.querySelectorAll('main *')].find(n => !n.children.length && n.textContent.trim() === 'Dezembro 2026');
@@ -71,7 +76,7 @@ pagar.hidden = !fatura.length; pagar.style.display = fatura.length ? '' : 'none'
 pagar.onclick = () => confirm('Marcar a fatura inteira como paga?') && marcar(fatura, 'expense');
 
 // boletos e contas fixas
-const boletos = [...pendentes.filter(e => !e.card), ...list.filter(e => e.type === 'expense' && !e.card && e.date.startsWith(mes))];
+const boletos = [...visiveis.filter(e => !e.card), ...list.filter(e => e.type === 'expense' && !e.card && e.date.startsWith(mes))];
 const abas = [...document.querySelectorAll('[data-filter]')], [ativa, inativa] = [abas[0].className, abas[1].className];
 const filtros = { all: () => true, overdue: e => e.type === 'payable' && e.date < hoje, soon: e => e.type === 'payable' && e.date >= hoje && e.date <= dia(7), paid: e => e.type === 'expense' };
 const desenhar = f => {
